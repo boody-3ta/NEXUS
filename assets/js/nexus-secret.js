@@ -131,10 +131,8 @@
     localStorage.removeItem('nx.web.links');
     document.documentElement.classList.remove('nx-web-on');
   } catch (e) {}
-  ['assets/js/calc-float.js?v=2', 'assets/js/pdf-multi.js?v=2'].forEach(function (src) {
-    var s = document.createElement('script');
-    s.src = src;
-    s.async = true;
-    document.head.appendChild(s);
-  });
+  var s = document.createElement('script');
+  s.src = 'assets/js/calc-float.js?v=2';
+  s.async = true;
+  document.head.appendChild(s);
 })();
