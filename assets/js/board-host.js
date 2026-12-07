@@ -196,7 +196,6 @@ function paper(i,cv,w,p,fl){var x=cv.getContext('2d'),s=w/p.w,h=cv.height,W=cv.w
   }
   async function mountPdf(host, o) {
     await load();
-    if (pdf) closePdf();
     var doc = o.doc, n = doc.numPages, K = Math.min(n, 25);
     var first = await firstSizes(doc, K);
     if (o.onProgress) o.onProgress(1);
@@ -205,6 +204,8 @@ function paper(i,cv,w,p,fl){var x=cv.getContext('2d'),s=w/p.w,h=cv.height,W=cv.w
     for (var i = 0; i < n; i++) items.push(saved && saved.items && Array.isArray(saved.items[i]) ? saved.items[i] : []);
     var pages = [];
     for (var i2 = 0; i2 < n; i2++) { var s2 = first[i2] || first[0]; pages.push({ w: 900, h: Math.round(900 * s2.h / s2.w), pw: s2.w, ph: s2.h, paper: 'blank', pdf: i2 + 1 }); }
+    /* the previous view stays on screen until the new one is ready, then both swap in the same step (no blank frame) */
+    if (pdf) closePdf();
     host.replaceChildren();
     var root = document.createElement('div'); host.appendChild(root);
     var key = 'pdf:' + o.fileId;
@@ -259,6 +260,7 @@ function paper(i,cv,w,p,fl){var x=cv.getContext('2d'),s=w/p.w,h=cv.height,W=cv.w
   W.NXGN = {
     load: load, mountBoard: mountBoard, fitBoard: fitBoard, mountPdf: mountPdf, closePdf: closePdf,
     active: function () { return !!pdf; },
+    getPage: function () { return pdf && pdf.g.getPage ? pdf.g.getPage() + 1 : 0; },
     zoom: function () { return pdf && pdf.g.zoom ? pdf.g.zoom() : 0; },
     setZoom: function (z) { if (pdf && pdf.g.setZoom) pdf.g.setZoom(z); }
   };

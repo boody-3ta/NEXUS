@@ -110,15 +110,29 @@
       if (p && p.then) p.then(function () { ensureSoon(); restoreZoom(t); }, function () {});
       return p;
     };
-    NX.closePdf = function () {
+    /* closing the current view for real (also used when the open tab itself is closed) */
+    function closeNow() {
       var z = NX.zoom ? NX.zoom() : 0;
-      var p = origClose.apply(this, arguments);
+      var p = origClose.call(NX);
       if (current && p > 0) {
         current.page = p;
         savePos(current.id, p);
       }
       if (current && z > 0) current.z = z;
       return p;
+    }
+    /* while switching tabs the library closes the old view first; keep it on screen instead,
+       so the toolbar and tab strip never disappear. Only the page position is saved here.
+       The new document swaps in when it is ready. */
+    NX.closePdf = function () {
+      if (bypass && NX.active()) {
+        var pg = NX.getPage ? NX.getPage() : 0;
+        var zz = NX.zoom ? NX.zoom() : 0;
+        if (current && pg > 0) { current.page = pg; savePos(current.id, pg); }
+        if (current && zz > 0) current.z = zz;
+        return pg;
+      }
+      return closeNow();
     };
     function restoreZoom(t) {
       if (!t || !(t.z > 0)) return;
@@ -284,8 +298,10 @@
       var isCur = t === current;
       var n = tabs[i + 1] || tabs[i - 1];
       if (isCur && NX.active()) {
-        if (n) openInViewer(n.id);
-        else {
+        if (n) {
+          closeNow();
+          openInViewer(n.id);
+        } else {
           if (isFloat()) expand();
           if (closeBtn) closeBtn.click();
         }
