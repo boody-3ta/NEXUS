@@ -34,6 +34,7 @@
     var geom = null;
     var fitT = 0;
     var pop = null;
+    var bypass = false;
 
     function L(en, ar) { return root.lang === 'ar' ? ar : en; }
     function readJSON(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -95,18 +96,27 @@
     /* ---------- wrap the viewer API ---------- */
     NX.mountPdf = function (h, o) {
       if (o && o.doc && o.fileId != null) register(o);
+      var t = current;
       var p = origMount.apply(this, arguments);
-      if (p && p.then) p.then(function () { ensureSoon(); }, function () {});
+      if (p && p.then) p.then(function () { ensureSoon(); restoreZoom(t); }, function () {});
       return p;
     };
     NX.closePdf = function () {
+      var z = NX.zoom ? NX.zoom() : 0;
       var p = origClose.apply(this, arguments);
       if (current && p > 0) {
         current.page = p;
         savePos(current.id, p);
       }
+      if (current && z > 0) current.z = z;
       return p;
     };
+    function restoreZoom(t) {
+      if (!t || !(t.z > 0)) return;
+      setTimeout(function () {
+        if (current === t && NX.active() && NX.setZoom) NX.setZoom(t.z);
+      }, 120);
+    }
 
     /* ---------- CSS ---------- */
     var CSS = [
@@ -235,46 +245,24 @@
     function activate(t) {
       if (!t) return;
       if (t === current && NX.active()) return;
-      if (NX.active()) {
-        var p = origClose.call(NX);
-        if (current && p > 0) {
-          current.page = p;
-          savePos(current.id, p);
-        }
-      }
-      current = t;
-      setCls(reader, 'closing', false);
-      setCls(reader, 'nx-loading', false);
-      setCls(reader, 'nx-failed', false);
-      reader.dataset.theme = root.dataset.theme === 'dark' ? 'dark' : 'light';
-      setCls(reader, 'gn-mode', true);
-      setCls(reader, 'open', true);
-      if (!isFloat()) document.body.style.overflow = 'hidden';
-      if (titleEl) titleEl.textContent = t.title;
-      var o = Object.assign({}, t.o, { startPage: t.page || 1 });
-      var pr = origMount.call(NX, host, o);
-      if (pr && pr.then) pr.then(function () { ensureSoon(); }, function (e) { console.error(e); });
+      openInViewer(t.id);
     }
 
     function closeTab(t) {
       var i = tabs.indexOf(t);
       if (i < 0) return;
       var isCur = t === current;
+      var n = tabs[i + 1] || tabs[i - 1];
       if (isCur && NX.active()) {
-        var p = origClose.call(NX);
-        if (p > 0) savePos(t.id, p);
+        if (n) openInViewer(n.id);
+        else {
+          if (isFloat()) expand();
+          if (closeBtn) closeBtn.click();
+        }
       }
       tabs.splice(i, 1);
       try { t.realDestroy && t.realDestroy(); } catch (e) {}
-      if (isCur) {
-        current = null;
-        var n = tabs[i] || tabs[i - 1];
-        if (n) activate(n);
-        else if (closeBtn) {
-          if (isFloat()) expand();
-          closeBtn.click();
-        }
-      }
+      if (isCur) current = null;
       render();
     }
 
@@ -310,14 +298,18 @@
     function openById(id) {
       var t = find(id);
       if (t) { activate(t); return; }
+      openInViewer(id);
+    }
+
+    function openInViewer(id) {
       var lib = document.getElementById('lib');
       if (!lib) return;
       var b = document.createElement('button');
       b.hidden = true;
       b.setAttribute('data-open', String(id));
       lib.appendChild(b);
-      b.click();
-      b.remove();
+      bypass = true;
+      try { b.click(); } finally { bypass = false; b.remove(); }
     }
 
     function closePop() {
@@ -414,7 +406,7 @@
 
     document.addEventListener('click', function (e) {
       var t = e.target;
-      if (!t || !t.closest) return;
+      if (bypass || !t || !t.closest) return;
       if (isFloat() && t.closest('#nr-close')) {
         e.stopImmediatePropagation();
         e.preventDefault();

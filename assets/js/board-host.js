@@ -1,7 +1,7 @@
 
 (function (W) {
   'use strict';
-  var VER = '7', loading = null;
+  var VER = '8', loading = null;
   var isAr = function () { return document.documentElement.lang === 'ar'; };
   var theme = function () { return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'; };
 
@@ -257,6 +257,8 @@ function paper(i,cv,w,p,fl){var x=cv.getContext('2d'),s=w/p.w,h=cv.height,W=cv.w
 
   W.NXGN = {
     load: load, mountBoard: mountBoard, fitBoard: fitBoard, mountPdf: mountPdf, closePdf: closePdf,
-    active: function () { return !!pdf; }
+    active: function () { return !!pdf; },
+    zoom: function () { return pdf && pdf.g.zoom ? pdf.g.zoom() : 0; },
+    setZoom: function (z) { if (pdf && pdf.g.setZoom) pdf.g.setZoom(z); }
   };
 })(window);
