@@ -139,6 +139,7 @@
       '#nexa-pdf-reader .gn .nxt-tab i{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:15px;line-height:1;opacity:.65}',
       '#nexa-pdf-reader .gn .nxt-tab i:hover{opacity:1;background:rgba(239,68,68,.3)}',
       '#nexa-pdf-reader .gn .nxt-add,#nexa-pdf-reader .gn .nxt-mini{flex:none;min-width:30px;width:30px;height:30px;margin-bottom:3px;border-radius:8px;padding:0}',
+      '@media (pointer:coarse){#nexa-pdf-reader .gn .nxt-tab i{width:28px;height:28px;font-size:18px}#nexa-pdf-reader .gn .nxt-add,#nexa-pdf-reader .gn .nxt-mini{min-width:38px;width:38px;height:38px}}',
       '#nexa-pdf-reader .gn .nxt-sp{flex:1 1 auto;min-width:8px}',
       '#nexa-pdf-reader.nxt-float #nr-download{display:none!important}',
       '#nexa-pdf-reader.nxt-float{position:fixed!important;inset:auto!important;right:auto!important;bottom:auto!important;transform:none!important;opacity:1!important;visibility:visible!important;animation:none!important;border-radius:16px!important;overflow:hidden!important;box-shadow:0 18px 44px rgba(0,0,0,.45),0 0 0 1px rgba(143,245,222,.3)!important;z-index:9540!important}',
@@ -257,7 +258,27 @@
       openInViewer(t.id);
     }
 
+    /* ask first: closing a tab only happens after the member confirms */
+    function askClose(t) {
+      var o = {
+        title: L('Close this file?', 'تقفل الملف ده؟'),
+        msg: L('"' + t.title + '" will close. You can open it again from the library.',
+               '«' + t.title + '» هيتقفل. تقدر تفتحه تاني من المكتبة.'),
+        ok: L('Close', 'قفل'),
+        cancel: L('Cancel', 'إلغاء')
+      };
+      if (window.NX_confirm) return window.NX_confirm(o);
+      return Promise.resolve(window.confirm(o.title + '\n' + o.msg));
+    }
+
     function closeTab(t) {
+      if (tabs.indexOf(t) < 0) return;
+      askClose(t).then(function (ok) {
+        if (ok) doCloseTab(t);
+      });
+    }
+
+    function doCloseTab(t) {
       var i = tabs.indexOf(t);
       if (i < 0) return;
       var isCur = t === current;
