@@ -77,7 +77,7 @@
       var id = String(o.fileId);
       var t = find(id);
       if (!t) {
-        t = { id: id, title: o.title || '', doc: o.doc, o: o, page: o.startPage || 1 };
+        t = { id: id, title: o.title || '', doc: o.doc, file: o.file, o: o, page: o.startPage || 1 };
         tabs.push(t);
         lock(t);
       } else {
@@ -88,10 +88,19 @@
           lock(t);
         }
         t.o = o;
+        t.file = o.file || t.file;
         t.title = o.title || t.title;
       }
       current = t;
     }
+
+    /* the library asks here first: an open tab already holds its parsed document, so no re-read or re-parse is needed */
+    window.NXTABS = {
+      get: function (id) {
+        var t = find(String(id));
+        return t && t.doc && t.file ? { doc: t.doc, file: t.file } : null;
+      }
+    };
 
     /* ---------- wrap the viewer API ---------- */
     NX.mountPdf = function (h, o) {
@@ -262,7 +271,7 @@
       }
       tabs.splice(i, 1);
       try { t.realDestroy && t.realDestroy(); } catch (e) {}
-      if (isCur) current = null;
+      if (current === t) current = null;
       render();
     }
 

@@ -218,6 +218,7 @@ function paper(i,cv,w,p,fl){var x=cv.getContext('2d'),s=w/p.w,h=cv.height,W=cv.w
     g.setTheme(theme());
     pdf = { g: g, root: root, host: host, o: o };
     setTimeout(function () {
+      if (!pdf || pdf.g !== g) return;
       g.fit();
       if (o.startPage > 1) g.goPage(o.startPage - 1);
     }, 60);
