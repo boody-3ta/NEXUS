@@ -19,7 +19,6 @@
       greet: 'أهلاً! أنا nexus_ai. اسألني أي حاجة عن مذاكرتك.',
       off: 'خدمة nexus_ai لسه متفعلتش. هتقدر تكلمني قريب.',
       login: 'سجّل دخولك عشان تكلم nexus_ai.',
-      limit: 'وصلنا للحد المسموح دلوقتي. جرب تاني بعد شوية أو بكرة.',
       fail: 'حصلت مشكلة، حاول تاني بعد شوية.'
     },
     en: {
@@ -31,7 +30,6 @@
       greet: "Hi! I'm nexus_ai. Ask me anything about your studies.",
       off: 'nexus_ai is not switched on yet. You will be able to chat with it soon.',
       login: 'Sign in to chat with nexus_ai.',
-      limit: "We've reached the limit for now. Please try again later or tomorrow.",
       fail: 'Something went wrong, please try again in a moment.'
     }
   };
@@ -151,10 +149,6 @@
   }
   function ask(text) {
     var t = tx();
-    // The last few turns go along so follow-up questions make sense (the server caps them again).
-    var history = log.slice(-6).map(function (m) {
-      return { role: m.me ? 'user' : 'assistant', content: m.text };
-    });
     log.push({ me: true, text: text.slice(0, MAX_CHARS) });
     var url = endpoint();
     if (!url) {
@@ -179,17 +173,13 @@
     fetch(url, {
       method: 'POST',
       headers: headers,
-      body: JSON.stringify({ message: text, history: history, lang: siteLang() }),
+      body: JSON.stringify({ message: text, lang: siteLang() }),
       credentials: 'omit',
       signal: ctl ? ctl.signal : undefined
     })
       .then(function (r) {
         if (r.status === 401) {
           reply = t.login;
-          return null;
-        }
-        if (r.status === 429) {
-          reply = t.limit;
           return null;
         }
         if (!r.ok) return null;
