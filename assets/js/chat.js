@@ -252,7 +252,6 @@
     };
   };
   var nxmSelected = false,
-    nxaSelected = false,
     S = fresh(),
     sb,
     me,
@@ -1011,7 +1010,7 @@
       }).join('');
     }
     var box = $('#chIt');
-    box.innerHTML = '<button type="button" class="ch-it nxm-chat-row" data-nxm="1">' + '<span class="avw"><span class="ch-av" style="width:46px;height:46px;background-image:url(\'assets/img/nexus-motivator.png\');background-size:cover;background-position:center"></span></span>' + '<div class="m"><div class="r1"><b><span>NEXUS_MOTIVATOR</span></b><i class="tag">NEXUS</i></div><small>✦ ' + (document.documentElement.lang === 'ar' ? 'رفيقك للتحفيز' : 'Your motivation companion') + '</small></div>' + '<div class="rt"></div></button>' + '<button type="button" class="ch-it' + (nxaSelected ? ' on' : '') + ' nxa-chat-row" data-nxa="1">' + '<span class="avw"><span class="ch-av" style="width:46px;height:46px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(44,243,234,.15);color:#2cf3ea;font-weight:700;font-size:14px;background-image:none">AI</span></span>' + '<div class="m"><div class="r1"><b><span>NEXUS_AI</span></b><i class="tag">NEXUS</i></div><small>✦ ' + (document.documentElement.lang === 'ar' ? 'مساعدك الذكي' : 'Your AI assistant') + '</small></div>' + '<div class="rt"></div></button>' + (h || '<div class="ch-empty">' + L.none + '</div>');
+    box.innerHTML = '<button type="button" class="ch-it nxm-chat-row" data-nxm="1">' + '<span class="avw"><span class="ch-av" style="width:46px;height:46px;background-image:url(\'assets/img/nexus-motivator.png\');background-size:cover;background-position:center"></span></span>' + '<div class="m"><div class="r1"><b><span>NEXUS_MOTIVATOR</span></b><i class="tag">NEXUS</i></div><small>✦ ' + (document.documentElement.lang === 'ar' ? 'رفيقك للتحفيز' : 'Your motivation companion') + '</small></div>' + '<div class="rt"></div></button>' + (h || '<div class="ch-empty">' + L.none + '</div>');
     if (nxmSelected) {
       box.querySelectorAll('.ch-it').forEach(function (row) {
         row.classList.remove('on');
@@ -1024,22 +1023,11 @@
       if (!b) return;
       if (b.dataset.nxm) {
         nxmSelected = true;
-        nxaSelected = false;
         box.querySelectorAll('.ch-it').forEach(function (row) {
           row.classList.remove('on');
         });
         b.classList.add('on');
         if (window.NXM_MOTIVATOR && typeof window.NXM_MOTIVATOR.open === 'function') window.NXM_MOTIVATOR.open();
-        return;
-      }
-      if (b.dataset.nxa) {
-        nxaSelected = true;
-        nxmSelected = false;
-        box.querySelectorAll('.ch-it').forEach(function (row) {
-          row.classList.remove('on');
-        });
-        b.classList.add('on');
-        if (window.NXA_AI && typeof window.NXA_AI.open === 'function') window.NXA_AI.open();
         return;
       }
       if (b.dataset.r) return openRoom(S.rooms.find(function (x) {
@@ -1184,7 +1172,6 @@
   async function openRoom(r) {
     if (!r) return;
     nxmSelected = false;
-    nxaSelected = false;
     await syncMe();
     S.active = r;
     S.pop = null;
