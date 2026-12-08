@@ -21,7 +21,13 @@ Keep JWT verification on (the default). The function also checks the user itself
 
 ## 3. Backblaze bucket CORS rule
 
-In the bucket settings on Backblaze, add a CORS rule that allows the origin `https://boody-3ta.github.io` with the operation `b2_upload_file` and all headers. Without it, the browser cannot upload to the bucket.
+In the bucket settings on Backblaze, add a CORS rule with these settings:
+
+- Allowed origin: `https://boody-3ta.github.io`
+- Allowed operation: `b2_upload_file`
+- Allowed headers, listed one by one: `authorization`, `content-type`, `x-bz-file-name`, `x-bz-content-sha1`
+
+Do not use the "all headers" option (`*`) for this rule. A browser does not treat `*` as covering `authorization`, so uploads of files over 50 MB fail until the four headers are listed. Without this rule the browser cannot upload to the bucket, and the chat shows "the file could not reach storage".
 
 ## 4. Database
 
@@ -35,4 +41,4 @@ The chat `messages` table must have the columns `file_path` (text), `file_name` 
 - Files uploaded with the earlier Supabase storage version are not reachable through this function.
 - Each upload permission is issued for one file. Backblaze limits such permissions to 24 hours and they cover the bucket, so keep the upload count in mind if the chat is ever opened to strangers.
 - Download links expire after one hour; the browser asks again after 50 minutes.
-- Browser side: `assets/js/chat.js` (cache version `chat.js?v=13` in `index.html`).
+- Browser side: `assets/js/chat.js` (cache version `chat.js?v=14` in `index.html`).

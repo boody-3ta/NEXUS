@@ -259,13 +259,18 @@ html:not(.nx-chat-on) #nav a[data-v="chat"],html:not(.nx-chat-on) #v-chat{displa
 .ch-fimg audio{display:block;width:100%}
 .ch-pv{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-top:1px solid var(--line);border-inline-start:3px solid var(--acc);background:var(--in);flex:none}
 .ch-pv[hidden]{display:none}
-.ch-pvm{display:flex;flex-direction:column;align-items:center;gap:8px;max-height:240px;overflow:auto;min-width:0}
-.ch-pvm img,.ch-pvm video{display:block;max-width:100%;max-height:200px;border-radius:12px;object-fit:contain}
-.ch-pvm audio{width:100%}
-.ch-pvn{display:flex;align-items:center;gap:10px;width:100%;min-width:0;color:var(--text)}
-.ch-pvn .fm{display:flex;flex-direction:column;min-width:0;flex:1}
-.ch-pvn b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ch-pvn small{font-size:11.5px;opacity:.7}
+.ch-pvm{display:flex;flex-direction:row;align-items:stretch;gap:8px;min-width:0;overflow-x:auto;overflow-y:hidden;padding:2px 2px 6px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.ch-pvi{position:relative;flex:none;width:128px;height:128px;box-sizing:border-box;padding:10px;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:color-mix(in srgb,var(--text) 8%,var(--card));scroll-snap-align:start}
+.ch-pvi.dc{align-items:flex-start;justify-content:flex-end;background:var(--card);border:1px solid var(--line)}
+.ch-pvi img,.ch-pvi video,.ch-pvi canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.ch-pvi .fm{display:flex;flex-direction:column;min-width:0;max-width:100%}
+.ch-pvi .fm b{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-pvi .fm small{font-size:11px;opacity:.7}
+.ch-pvi.th .ch-fic2{display:none}
+.ch-pvi.th .fm{position:absolute;inset-inline:0;bottom:0;padding:6px 8px;background:rgba(0,0,0,.55);color:#fff;border-radius:0 0 12px 12px}
+.ch-pvi.th .fm small{color:#fff}
+.ch-pvd{position:absolute;inset-inline-start:6px;bottom:6px;z-index:1;padding:1px 7px;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;line-height:16px;pointer-events:none}
+.ch-pvr{position:absolute;top:4px;inset-inline-end:4px;z-index:2;width:26px;height:26px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.6);color:#fff;cursor:pointer}
 .ch-pvc{display:flex;align-items:flex-end;gap:6px}
 .ch-pvc textarea{flex:1;min-width:0;height:44px;max-height:120px;resize:none;overflow:hidden;scrollbar-width:none;border:1px solid var(--line);border-radius:22px;background:var(--card);padding:9px 16px;color:var(--text);font:inherit;font-size:16px;line-height:24px;outline:0;display:block}
 .ch-pvc textarea:focus{border-color:var(--acc)}

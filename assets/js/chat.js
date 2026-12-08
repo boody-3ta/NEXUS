@@ -83,7 +83,19 @@
       roomOwn: 'سيتم حذف أقدم ملف أرسلته ({n}) لإفساح مكان للملف الجديد',
       roomSite: 'سيتم حذف أقدم ملف على الموقع لإفساح مكان للملف الجديد',
       fileUp: 'جارٍ رفع الملف…',
-      fileFail: 'تعذّر إرسال الملف',
+      fileEmpty: 'الملف فاضي، مينفعش يتبعت',
+      fileSignin: 'لازم تسجّل دخول تاني عشان ترفع الملف',
+      fileNoAccess: 'مش مسموحلك ترفع ملفات في الشات ده',
+      fileDown: 'خدمة الملفات مش شغالة دلوقتي، جرب بعد شوية',
+      fileNet: 'مفيش اتصال بالسيرفر. اتأكد من النت وجرب تاني',
+      fileServer: 'السيرفر رفض الطلب. جرب تاني، ولو فضل كده كلّم المسؤول',
+      fileReach: 'الملف ما وصلش لمكان التخزين. اتأكد من النت وجرب تاني',
+      fileStoreBig: 'الملف كبير أوي على مكان التخزين',
+      fileStoreNo: 'مكان التخزين ما قبلش الملف. جرب تاني',
+      fileMoved: 'المحادثة اتغيّرت قبل ما الملف يتبعت، فالإرسال اتلغى',
+      fileSave: 'الملف اترفع بس الرسالة ما اتسجلتش. جرب تبعته تاني',
+      fileRoomFull: 'المساحة ممتلئة. امسح ملفات قديمة وجرب تاني',
+      fileRm: 'شيل الملف',
       fileDl: 'تحميل',
       found: 'مستخدمون',
       pub: 'مجموعة عامة',
@@ -194,7 +206,19 @@
       roomOwn: 'Your oldest file ({n}) is being removed to make room for this one',
       roomSite: 'The oldest file on the site is being removed to make room for this one',
       fileUp: 'Uploading file…',
-      fileFail: 'Could not send the file',
+      fileEmpty: 'The file is empty, so it cannot be sent',
+      fileSignin: 'Please sign in again to upload the file',
+      fileNoAccess: 'You are not allowed to upload files in this chat',
+      fileDown: 'File service is not available right now. Try again shortly',
+      fileNet: 'No connection to the server. Check your internet and try again',
+      fileServer: 'The server turned the request down. Try again, and if it keeps happening, tell the admin',
+      fileReach: 'The file could not reach storage. Check your internet and try again',
+      fileStoreBig: 'The file was too big for storage',
+      fileStoreNo: 'The server did not accept the file. Try again',
+      fileMoved: 'The chat changed before the file was sent, so the send was cancelled',
+      fileSave: 'The file uploaded but the message could not be saved. Try sending it again',
+      fileRoomFull: 'Storage is full. Delete old files and try again',
+      fileRm: 'Remove file',
       fileDl: 'Download',
       found: 'People',
       pub: 'Public group',
@@ -1359,7 +1383,7 @@
       M.innerHTML = '<div class="ch-empty">' + L.pick + '</div>';
       return;
     }
-    M.innerHTML = '<div class="ch-top"><button class="ch-rb ch-back" id="chBk" aria-label="' + L.back + '">' + ic('back') + '</button><span class="avw">' + av(r.name, 42, r.peerAvatar) + '<i class="dot" id="chDot" hidden></i></span><div class="t"><b>' + esc(r.name) + '</b><small id="chSub"></small></div><button class="ch-rb" id="chMore" aria-label="' + L.sxMore + '">' + ic('dots', 22) + '</button><div class="ch-selbar" id="chSelBar" hidden><button class="ch-rb" id="chSx" aria-label="' + L.cancel + '">' + ic('x', 20) + '</button><b id="chSn"></b><button class="ch-rb" id="chSc" aria-label="' + L.copy + '">' + ic('copy', 20) + '</button><button class="ch-rb" id="chSd" aria-label="' + L.del + '">' + ic('trash', 20) + '</button></div></div>' + '<div class="ch-msgs" id="chM"></div>' + '<div class="ch-eb" id="chEb" hidden><span class="ico">' + ic('edit', 18) + '</span><div class="tx"><b>' + L.editing + '</b><small id="chEt"></small></div><button class="ch-rb" id="chEx" aria-label="' + L.cancel + '">' + ic('x', 18) + '</button></div>' + '<div class="ch-eb" id="chRb" hidden><span class="ico">' + ic('reply', 18) + '</span><div class="tx"><b id="chRn"></b><small id="chRt2"></small></div><button class="ch-rb" id="chRx" aria-label="' + L.cancel + '">' + ic('x', 18) + '</button></div>' + '<div class="ch-pv" id="chPv" hidden><div class="ch-pvm" id="chPvM"></div><div class="ch-pvc"><textarea id="chPvT" rows="1" placeholder="' + L.capPh + '" aria-label="' + L.capPh + '"></textarea><button class="ch-rb" id="chPvX" aria-label="' + L.cancel + '">' + ic('x', 18) + '</button><button class="ch-send" id="chPvS" aria-label="' + L.sendL + '">' + ic('send', 21) + '</button></div></div>' + '<div class="ch-in"><textarea id="chT2" rows="1" placeholder="' + L.msg + '" aria-label="' + L.msg + '"></textarea><button class="ch-rb" id="chF" aria-label="' + L.attach + '">' + ic('clip', 22) + '</button><input type="file" id="chFi" hidden><button class="ch-rb" id="chG" aria-label="GIF"><span class="gifb">GIF</span></button><button class="ch-rb" id="chE2" aria-label="emoji">' + ic('smile', 26) + '</button><button class="ch-send" id="chS" aria-label="' + L.sendL + '">' + ic('send', 21) + '</button></div>';
+    M.innerHTML = '<div class="ch-top"><button class="ch-rb ch-back" id="chBk" aria-label="' + L.back + '">' + ic('back') + '</button><span class="avw">' + av(r.name, 42, r.peerAvatar) + '<i class="dot" id="chDot" hidden></i></span><div class="t"><b>' + esc(r.name) + '</b><small id="chSub"></small></div><button class="ch-rb" id="chMore" aria-label="' + L.sxMore + '">' + ic('dots', 22) + '</button><div class="ch-selbar" id="chSelBar" hidden><button class="ch-rb" id="chSx" aria-label="' + L.cancel + '">' + ic('x', 20) + '</button><b id="chSn"></b><button class="ch-rb" id="chSc" aria-label="' + L.copy + '">' + ic('copy', 20) + '</button><button class="ch-rb" id="chSd" aria-label="' + L.del + '">' + ic('trash', 20) + '</button></div></div>' + '<div class="ch-msgs" id="chM"></div>' + '<div class="ch-eb" id="chEb" hidden><span class="ico">' + ic('edit', 18) + '</span><div class="tx"><b>' + L.editing + '</b><small id="chEt"></small></div><button class="ch-rb" id="chEx" aria-label="' + L.cancel + '">' + ic('x', 18) + '</button></div>' + '<div class="ch-eb" id="chRb" hidden><span class="ico">' + ic('reply', 18) + '</span><div class="tx"><b id="chRn"></b><small id="chRt2"></small></div><button class="ch-rb" id="chRx" aria-label="' + L.cancel + '">' + ic('x', 18) + '</button></div>' + '<div class="ch-pv" id="chPv" hidden><div class="ch-pvm" id="chPvM"></div><div class="ch-pvc"><textarea id="chPvT" rows="1" placeholder="' + L.capPh + '" aria-label="' + L.capPh + '"></textarea><button class="ch-rb" id="chPvX" aria-label="' + L.cancel + '">' + ic('x', 18) + '</button><button class="ch-send" id="chPvS" aria-label="' + L.sendL + '">' + ic('send', 21) + '</button></div></div>' + '<div class="ch-in"><textarea id="chT2" rows="1" placeholder="' + L.msg + '" aria-label="' + L.msg + '"></textarea><button class="ch-rb" id="chF" aria-label="' + L.attach + '">' + ic('clip', 22) + '</button><input type="file" id="chFi" multiple hidden><button class="ch-rb" id="chG" aria-label="GIF"><span class="gifb">GIF</span></button><button class="ch-rb" id="chE2" aria-label="emoji">' + ic('smile', 26) + '</button><button class="ch-send" id="chS" aria-label="' + L.sendL + '">' + ic('send', 21) + '</button></div>';
     $('#chBk').onclick = function () {
       $('#chR').classList.remove('open');
     };
@@ -1391,9 +1415,9 @@
       $('#chFi').click();
     };
     $('#chFi').onchange = function () {
-      var f = this.files && this.files[0];
+      var list = Array.prototype.slice.call(this.files || []);
       this.value = '';
-      if (f) pickFile(f);
+      if (list.length) pickFiles(list);
     };
     $('#chPvS').onclick = sendPick;
     $('#chPvX').onclick = clearPick;
@@ -1827,41 +1851,71 @@
       });
     });
   }
-  async function fileCall(body) {
+  async function upCall(body) {
     try {
       var r = await sb.functions.invoke('chat-files', { body: body });
-      return r.error || !r.data || r.data.error ? null : r.data;
+      if (!r.error && r.data && !r.data.error) return { data: r.data };
+      var x = { status: 0, code: '' };
+      if (r.error) {
+        var ctx = r.error.context;
+        x.status = (ctx && ctx.status) || 0;
+        try {
+          x.code = String((await ctx.json()).error || '');
+        } catch (e) {}
+      } else {
+        x.status = 200;
+        x.code = r.data && r.data.error ? String(r.data.error) : '';
+      }
+      return { err: x };
     } catch (e) {
-      return null;
+      return { err: { status: 0, code: '' } };
     }
   }
+  async function fileCall(body) {
+    var x = await upCall(body);
+    return x.data || null;
+  }
+  var fileErr = function (x) {
+    var c = (x && x.code) || '',
+      s = (x && x.status) || 0;
+    if (c === 'too_big' || s === 413) return L.fileBig;
+    if (c === 'unauthorized' || s === 401) return L.fileSignin;
+    if (c === 'forbidden' || s === 403) return L.fileNoAccess;
+    if (c === 'unavailable' || s === 503) return L.fileDown;
+    if (!s) return L.fileNet;
+    return L.fileServer;
+  };
   async function sha1Hex(f) {
     var d = await crypto.subtle.digest('SHA-1', await f.arrayBuffer());
     return Array.prototype.map.call(new Uint8Array(d), function (b) {
       return ('0' + b.toString(16)).slice(-2);
     }).join('');
   }
-  async function sendFile(f, cap) {
-    var r = S.active;
+  async function sendFile(f, cap, room) {
+    var r = room || S.active;
     if (!r || !f) return;
-    if (!f.size || f.size > FILE_MAX) return toast(f.size ? L.fileBig : L.fileFail);
+    if (!f.size) return toast(L.fileEmpty);
+    if (f.size > FILE_MAX) return toast(L.fileBig);
     var name = String(f.name).slice(0, 200);
     var ask = function (ids) {
       var b = { action: 'upload', room_id: r.id, file_name: name, file_size: f.size };
       if (ids) b.confirm_ids = ids;
-      return fileCall(b);
+      return upCall(b);
     };
     toast(L.fileUp);
-    var up = await ask(null);
-    for (var k = 0; up && up.needs_room && k < 2; k++) {
-      up.victims.forEach(function (v) {
+    var res = await ask(null);
+    for (var k = 0; res.data && res.data.needs_room && k < 2; k++) {
+      res.data.victims.forEach(function (v) {
         toast(v.scope === 'own' ? L.roomOwn.split('{n}').join(v.file_name) : L.roomSite);
       });
-      up = await ask(up.victims.map(function (v) {
+      res = await ask(res.data.victims.map(function (v) {
         return v.message_id;
       }));
     }
-    if (!up || up.needs_room || !up.upload_url || !up.object_name) return toast(L.fileFail);
+    var up = res.data;
+    if (!up) return toast(fileErr(res.err));
+    if (up.needs_room) return toast(L.fileRoomFull);
+    if (!up.upload_url || !up.object_name) return toast(L.fileServer);
     var type = up.content_type || fileMime(f.name);
     var sent = null;
     try {
@@ -1882,20 +1936,27 @@
         body: f
       });
     } catch (e) {
-      sent = null;
+      return toast(L.fileReach);
     }
-    if (!sent || !sent.ok) return toast(L.fileFail);
-    if (!S.active || S.active.id !== r.id) return toast(L.fileFail);
+    if (!sent.ok) return toast(sent.status === 413 ? L.fileStoreBig : L.fileStoreNo);
+    if (!S.active || S.active.id !== r.id) return toast(L.fileMoved);
     await post({
       kind: 'file',
       body: cap || null,
       file_path: up.object_name,
       file_name: name,
       file_size: f.size
-    });
+    }, L.fileSave);
+  }
+  async function sendFiles(files, cap) {
+    var room = S.active;
+    for (var i = 0; i < files.length; i++) {
+      if (!S.active || S.active.id !== room.id) return toast(L.fileMoved);
+      await sendFile(files[i], i ? '' : cap, room);
+    }
   }
   function clearPick() {
-    var pf = S.pf;
+    var pf = S.pf || [];
     S.pf = null;
     var pv = $('#chPv');
     if (pv) pv.hidden = true;
@@ -1903,61 +1964,153 @@
     if (pm) pm.textContent = '';
     var pt = $('#chPvT');
     if (pt) pt.value = '';
-    if (pf) URL.revokeObjectURL(pf.url);
+    pf.forEach(function (it) {
+      URL.revokeObjectURL(it.url);
+    });
   }
-  function pickFile(f) {
-    if (!S.active || !f) return;
-    if (!f.size || f.size > FILE_MAX) return toast(f.size ? L.fileBig : L.fileFail);
-    clearPick();
+  function unpick(it) {
+    if (!S.pf) return;
+    var i = S.pf.indexOf(it);
+    if (i < 0) return;
+    S.pf.splice(i, 1);
+    URL.revokeObjectURL(it.url);
+    it.el.remove();
+    if (!S.pf.length) clearPick();
+  }
+  var pdfJs = null;
+  function pdfLib() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (!pdfJs) {
+      pdfJs = new Promise(function (ok, no) {
+        var s = document.createElement('script');
+        s.src = 'assets/js/pdf-core.js';
+        s.onload = function () {
+          if (!window.pdfjsLib) return no(new Error('pdf'));
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'assets/js/pdf-worker.js';
+          ok(window.pdfjsLib);
+        };
+        s.onerror = function () {
+          no(new Error('pdf'));
+        };
+        document.head.appendChild(s);
+      });
+    }
+    return pdfJs;
+  }
+  async function pdfThumb(url) {
+    var lib = await pdfLib();
+    var doc = await lib.getDocument({ url: url }).promise;
+    try {
+      var page = await doc.getPage(1);
+      var base = page.getViewport({ scale: 1 });
+      var vp = page.getViewport({ scale: 240 / base.width });
+      var cv = document.createElement('canvas');
+      cv.width = Math.round(vp.width);
+      cv.height = Math.round(vp.height);
+      await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+      return cv;
+    } finally {
+      doc.destroy();
+    }
+  }
+  function pvDur(t, s) {
+    if (!isFinite(s) || s <= 0) return;
+    var d = document.createElement('span');
+    d.className = 'ch-pvd';
+    d.textContent = Math.floor(s / 60) + ':' + ('0' + Math.floor(s % 60)).slice(-2);
+    t.appendChild(d);
+  }
+  function pvTile(it) {
+    var f = it.f,
+      e = fileExt(f.name),
+      kind = mediaKind(e),
+      t = document.createElement('div');
+    t.className = 'ch-pvi' + (kind === 'img' || kind === 'video' ? '' : ' dc');
+    if (kind === 'img') {
+      var im = document.createElement('img');
+      im.alt = '';
+      im.draggable = false;
+      im.src = it.url;
+      t.appendChild(im);
+    } else if (kind === 'video') {
+      var vd = document.createElement('video');
+      vd.muted = true;
+      vd.playsInline = true;
+      vd.preload = 'metadata';
+      vd.onloadedmetadata = function () {
+        pvDur(t, vd.duration);
+      };
+      vd.src = it.url;
+      t.appendChild(vd);
+    } else {
+      var card = document.createElement('span');
+      card.className = 'ch-fic2';
+      card.innerHTML = ic('clip', 18);
+      var tx = document.createElement('span');
+      tx.className = 'fm';
+      var b = document.createElement('b');
+      b.textContent = String(f.name).slice(0, 200);
+      var sm = document.createElement('small');
+      sm.textContent = fmtSize(f.size);
+      tx.appendChild(b);
+      tx.appendChild(sm);
+      t.appendChild(card);
+      t.appendChild(tx);
+      if (kind === 'audio') {
+        var au = document.createElement('audio');
+        au.preload = 'metadata';
+        au.onloadedmetadata = function () {
+          pvDur(t, au.duration);
+        };
+        au.src = it.url;
+      } else if (e === 'pdf') {
+        pdfThumb(it.url).then(function (cv) {
+          if (S.pf && S.pf.indexOf(it) > -1) {
+            t.classList.add('th');
+            t.insertBefore(cv, t.firstChild);
+          }
+        }).catch(function () {});
+      }
+    }
+    var rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'ch-pvr';
+    rm.setAttribute('aria-label', L.fileRm);
+    rm.innerHTML = ic('x', 14);
+    rm.onclick = function () {
+      unpick(it);
+    };
+    t.appendChild(rm);
+    return t;
+  }
+  function pickFiles(list) {
     var pv = $('#chPv'),
       pm = $('#chPvM');
-    if (!pv || !pm) return;
-    var e = fileExt(f.name),
-      url = URL.createObjectURL(f),
-      el = null;
-    if (isImg(e)) {
-      el = document.createElement('img');
-      el.alt = '';
-      el.draggable = false;
-    } else if (['mp4', 'webm', 'mov'].indexOf(e) > -1) {
-      el = document.createElement('video');
-      el.controls = true;
-      el.preload = 'metadata';
-      el.playsInline = true;
-    } else if (['mp3', 'm4a', 'wav', 'ogg'].indexOf(e) > -1) {
-      el = document.createElement('audio');
-      el.controls = true;
-      el.preload = 'metadata';
-    }
-    if (el) {
-      el.src = url;
-      pm.appendChild(el);
-    }
-    var row = document.createElement('div');
-    row.className = 'ch-pvn';
-    row.innerHTML = '<span class="ch-fic2">' + ic('clip', 18) + '</span>';
-    var tx = document.createElement('span');
-    tx.className = 'fm';
-    var b = document.createElement('b');
-    b.textContent = String(f.name).slice(0, 200);
-    var sm = document.createElement('small');
-    sm.textContent = fmtSize(f.size);
-    tx.appendChild(b);
-    tx.appendChild(sm);
-    row.appendChild(tx);
-    pm.appendChild(row);
-    S.pf = { f: f, url: url };
+    if (!S.active || !list.length || !pv || !pm) return;
+    if (!S.pf) S.pf = [];
+    list.forEach(function (f) {
+      if (!f.size) return toast(L.fileEmpty);
+      if (f.size > FILE_MAX) return toast(L.fileBig);
+      var it = { f: f, url: URL.createObjectURL(f) };
+      it.el = pvTile(it);
+      S.pf.push(it);
+      pm.appendChild(it.el);
+    });
+    if (!S.pf.length) return clearPick();
     pv.hidden = false;
     var pt = $('#chPvT');
     if (pt) pt.focus();
   }
   function sendPick() {
     var pf = S.pf;
-    if (!pf) return;
+    if (!pf || !pf.length) return;
     var pt = $('#chPvT'),
       cap = pt ? pt.value.trim().slice(0, 2000) : '';
+    var files = pf.map(function (it) {
+      return it.f;
+    });
     clearPick();
-    sendFile(pf.f, cap);
+    sendFiles(files, cap);
   }
   function drawMsgs(stick) {
     var box = $('#chM');
@@ -2189,7 +2342,7 @@
       drawMsgs();
     };
   }
-  async function post(row) {
+  async function post(row, failMsg) {
     var rid = S.active.id;
     var t = Object.assign({
       id: 't' + ++tmpN,
@@ -2208,7 +2361,7 @@
     });
     if (r.error) {
       drawMsgs();
-      return toast(L.fail);
+      return toast(failMsg || L.fail);
     }
     S.last[rid] = r.data;
     if (S.active && S.active.id === rid && !S.msgs.some(function (z) {
