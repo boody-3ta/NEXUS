@@ -12,7 +12,7 @@
   var QUICK = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
   var FALLBACK_EMOJI = '😀😂🥹😍😎🤔😭😡👍👏🙏💪🔥✨🎉❤️💯📚✏️☕🌙🚀🧠😴🤝👀🙌😅🥳😇🤩😬🤣😊😉😘😢😤😱🤗🙄😏🥰😋🤤🤓🫡🫶👌✌️🤞👋🙈💔💙💚💛🧡💜🖤🎯🏆⭐🌟🍕🍫🎧🎮⚽📱💡✅❌⚠️'.match(/\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic})*/gu);
   var GIFCATS = [['', 'Trending', 'رائج'], ['lol', 'LOL', 'ضحك'], ['love', 'Love', 'حب'], ['thanks', 'Thanks', 'شكراً'], ['wow', 'Wow', 'واو'], ['sad', 'Sad', 'حزين'], ['good luck', 'Good luck', 'حظاً سعيداً'], ['study', 'Study', 'مذاكرة'], ['party', 'Party', 'احتفال']];
-  var FILE_MAX = 30 * 1024 * 1024;
+  var FILE_MAX = 800 * 1024 * 1024;
   var FILE_URL_MS = 50 * 60 * 1000;
   var FILE_TYPES = {
     jpg: 'image/jpeg',
@@ -80,7 +80,10 @@
       gerr: 'تعذّر تحميل الـ GIF',
       attach: 'إرفاق ملف',
       fileL: 'ملف',
-      fileBig: 'الملف أكبر من 30 ميجابايت',
+      fileBig: 'الملف أكبر من 800 ميجابايت',
+      fileGone: 'تم حذف الملف',
+      roomOwn: 'سيتم حذف أقدم ملف أرسلته ({n}) لإفساح مكان للملف الجديد',
+      roomSite: 'سيتم حذف أقدم ملف على الموقع لإفساح مكان للملف الجديد',
       fileType: 'نوع الملف غير مسموح به',
       fileUp: 'جارٍ رفع الملف…',
       fileFail: 'تعذّر إرسال الملف',
@@ -188,7 +191,10 @@
       gerr: 'Could not load GIFs',
       attach: 'Attach a file',
       fileL: 'File',
-      fileBig: 'File is bigger than 30 MB',
+      fileBig: 'File is bigger than 800 MB',
+      fileGone: 'File removed',
+      roomOwn: 'Your oldest file ({n}) is being removed to make room for this one',
+      roomSite: 'The oldest file on the site is being removed to make room for this one',
       fileType: 'This file type is not allowed',
       fileUp: 'Uploading file…',
       fileFail: 'Could not send the file',
@@ -718,7 +724,7 @@
     return true;
   }
   async function loadLast() {
-    var q = await sb.from('messages').select('id,room_id,kind,body,sender,created_at,deleted_at,file_name').order('id', {
+    var q = await sb.from('messages').select('id,room_id,kind,body,sender,created_at,deleted_at,file_name,file_path').order('id', {
       ascending: false
     }).limit(400);
     if (q.error) return;
@@ -998,7 +1004,7 @@
       n = S.rxNote[x.id];
     if (n && (!l || n.t > +new Date(l.created_at))) return L.reacted.replace('{n}', n.name).replace('{e}', n.emoji).replace('{t}', n.text);
     if (!l) return x.kind === 'dm' ? '' : x.description || (x.has_password ? L.prot : L.pub);
-    var body = l.deleted_at ? L.gone : l.kind === 'gif' ? 'GIF' : l.kind === 'file' ? L.fileL + ': ' + (l.file_name || '') : l.body || '';
+    var body = l.deleted_at ? L.gone : l.kind === 'gif' ? 'GIF' : l.kind === 'file' ? (l.file_path ? L.fileL + ': ' + (l.file_name || '') : L.fileGone) : l.body || '';
     if (l.deleted_at) return body;
     if (l.sender === me.id) return L.you + ': ' + body;
     return x.kind === 'room' ? (S.names[l.sender] || '…') + ': ' + body : body;
@@ -1713,7 +1719,7 @@
   function snippet(m) {
     if (!m) return L.msgFallback;
     if (m.deleted_at) return L.gone;
-    if (m.kind === 'file') return L.fileL + ': ' + (m.file_name || '');
+    if (m.kind === 'file') return m.file_path ? L.fileL + ': ' + (m.file_name || '') : L.fileGone;
     return m.kind === 'gif' ? 'GIF' : m.body || '';
   }
   function quoteHtml(m) {
@@ -1765,8 +1771,8 @@
     if (b < 1048576) return Math.round(b / 1024) + ' KB';
     return (b / 1048576).toFixed(1) + ' MB';
   };
-  var safeB2 = function (u) {
-    return /^https:\/\/[^\/?#]+\.backblazeb2\.com\/file\//.test(String(u || ''));
+  var safeFile = function (u) {
+    return /^https:\/\/[^\/?#]+\.backblazeb2\.com\/file\//.test(String(u || '')) || /^https:\/\/[^\/?#]+\.supabase\.co\/storage\/v1\/object\/sign\//.test(String(u || ''));
   };
   function fileCard(m, img) {
     var i = esc(m.id),
@@ -1799,7 +1805,7 @@
       if (c && c.busy) return;
       S.furl[id] = { busy: true };
       fileCall({ action: 'download', message_id: Number(id) }).then(function (d) {
-        S.furl[id] = d && safeB2(d.url) ? { u: d.url, t: Date.now() + FILE_URL_MS } : null;
+        S.furl[id] = d && safeFile(d.url) ? { u: d.url, t: Date.now() + FILE_URL_MS } : null;
         paintFile(id);
       });
     });
@@ -1824,17 +1830,35 @@
     if (!fileMime(f.name)) return toast(L.fileType);
     if (!f.size || f.size > FILE_MAX) return toast(f.size ? L.fileBig : L.fileFail);
     var name = String(f.name).slice(0, 200);
+    var ask = function (ids) {
+      var b = { action: 'upload', room_id: r.id, file_name: name, file_size: f.size };
+      if (ids) b.confirm_ids = ids;
+      return fileCall(b);
+    };
     toast(L.fileUp);
-    var up = await fileCall({ action: 'upload', room_id: r.id, file_name: name, file_size: f.size });
-    if (!up || !up.upload_url || !up.upload_token || !up.object_name) return toast(L.fileFail);
+    var up = await ask(null);
+    for (var k = 0; up && up.needs_room && k < 2; k++) {
+      up.victims.forEach(function (v) {
+        toast(v.scope === 'own' ? L.roomOwn.split('{n}').join(v.file_name) : L.roomSite);
+      });
+      up = await ask(up.victims.map(function (v) {
+        return v.message_id;
+      }));
+    }
+    if (!up || up.needs_room || !up.upload_url || !up.object_name) return toast(L.fileFail);
+    var type = up.content_type || 'application/octet-stream';
     var sent = null;
     try {
-      sent = await fetch(up.upload_url, {
+      sent = up.method === 'PUT' ? await fetch(up.upload_url, {
+        method: 'PUT',
+        headers: { 'Content-Type': type },
+        body: f
+      }) : await fetch(up.upload_url, {
         method: 'POST',
         headers: {
           Authorization: up.upload_token,
           'X-Bz-File-Name': encodeURIComponent(up.object_name),
-          'Content-Type': up.content_type || 'application/octet-stream',
+          'Content-Type': type,
           'X-Bz-Content-Sha1': await sha1Hex(f)
         },
         body: f
@@ -1877,7 +1901,7 @@
       var more = '',
         rx = gone ? '' : rxHtml(m);
       if (rx) cls += ' hasrx';
-      if (gone) h += '<div class="' + cls + ' del" data-i="' + m.id + '">' + who + '<span class="gn">' + ic('ban', 15) + L.gone + '</span>' + meta + '</div>';else if (m.kind === 'gif' && safeGif(m.gif_url)) h += '<div class="' + cls + ' g" data-i="' + m.id + '">' + who + more + quoteHtml(m) + '<img src="' + esc(m.gif_url) + '" alt="GIF" loading="lazy" draggable="false">' + rx + meta + '</div>';else if (m.kind === 'file' && m.file_path) h += fileMsg(m, cls, who, rx, meta);else h += '<div class="' + cls + (m._pending ? ' pd' : '') + '" data-i="' + m.id + '">' + who + more + quoteHtml(m) + '<span class="ch-tx">' + esc(m.body) + '</span>' + rx + meta + '</div>';
+      if (gone) h += '<div class="' + cls + ' del" data-i="' + m.id + '">' + who + '<span class="gn">' + ic('ban', 15) + L.gone + '</span>' + meta + '</div>';else if (m.kind === 'gif' && safeGif(m.gif_url)) h += '<div class="' + cls + ' g" data-i="' + m.id + '">' + who + more + quoteHtml(m) + '<img src="' + esc(m.gif_url) + '" alt="GIF" loading="lazy" draggable="false">' + rx + meta + '</div>';else if (m.kind === 'file' && m.file_path) h += fileMsg(m, cls, who, rx, meta);else if (m.kind === 'file') h += '<div class="' + cls + ' del" data-i="' + m.id + '">' + who + '<span class="gn">' + ic('ban', 15) + L.fileGone + '</span>' + meta + '</div>';else h += '<div class="' + cls + (m._pending ? ' pd' : '') + '" data-i="' + m.id + '">' + who + more + quoteHtml(m) + '<span class="ch-tx">' + esc(m.body) + '</span>' + rx + meta + '</div>';
     });
     box.innerHTML = h;
     fileLinks();

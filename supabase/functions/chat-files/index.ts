@@ -1,6 +1,7 @@
 import { CONFIG } from './config.ts';
 
 let b2Cache = null;
+let smallReady = false;
 
 function fail(status, code) {
   const e = new Error(code);
@@ -37,6 +38,10 @@ function roomOk(v) {
   return (typeof v === 'string' || typeof v === 'number') && /^[A-Za-z0-9_-]{1,64}$/.test(String(v));
 }
 
+function hasOwn(o, k) {
+  return Object.prototype.hasOwnProperty.call(o, k);
+}
+
 function fileExt(name) {
   const s = String(name || '');
   const i = s.lastIndexOf('.');
@@ -50,10 +55,62 @@ function safeStem(name) {
   return stem || 'file';
 }
 
+function encodePath(p) {
+  return String(p).split('/').map(encodeURIComponent).join('/');
+}
+
+function storeOf(path) {
+  return String(path).indexOf(CONFIG.smallPrefix) === 0 ? 'supabase' : 'b2';
+}
+
+function storeCap(store) {
+  return store === 'supabase' ? CONFIG.supabaseCapBytes : CONFIG.b2CapBytes;
+}
+
+function roomPrefix(store, roomId) {
+  return (store === 'supabase' ? CONFIG.smallPrefix : '') + 'rooms/' + roomId + '/';
+}
+
+function sizeOf(r) {
+  return Number(r.file_size) || 0;
+}
+
+export function planRoom(rows, store, size, userId) {
+  const cap = storeCap(store);
+  const left = rows
+    .filter((r) => storeOf(r.file_path) === store)
+    .sort((a, b) => Number(a.id) - Number(b.id));
+  let used = left.reduce((n, r) => n + sizeOf(r), 0);
+  const victims = [];
+  while (used + size > cap && left.length) {
+    let i = left.findIndex((r) => r.sender === userId);
+    const own = i > -1;
+    if (!own) i = 0;
+    const r = left.splice(i, 1)[0];
+    used -= sizeOf(r);
+    victims.push({ id: Number(r.id), path: String(r.file_path), name: String(r.file_name || ''), own });
+  }
+  return victims;
+}
+
+function publicVictims(victims) {
+  return victims.map((v) => ({
+    message_id: v.id,
+    scope: v.own ? 'own' : 'site',
+    file_name: v.own ? v.name : ''
+  }));
+}
+
+function sameIds(list, victims) {
+  if (!Array.isArray(list) || list.length !== victims.length) return false;
+  return victims.every((v, i) => Number(list[i]) === v.id);
+}
+
 export function createHandler(env, fetcher) {
   const supaUrl = env('SUPABASE_URL');
   const anon = env('SUPABASE_ANON_KEY');
   const service = env('SUPABASE_SERVICE_ROLE_KEY');
+  const serviceHeaders = { apikey: service, Authorization: 'Bearer ' + service };
 
   async function verifyUser(token) {
     const res = await fetcher(supaUrl + '/auth/v1/user', {
@@ -66,11 +123,20 @@ export function createHandler(env, fetcher) {
 
   async function serviceGet(path) {
     const res = await fetcher(supaUrl + path, {
-      headers: { apikey: service, Authorization: 'Bearer ' + service, Accept: 'application/json' }
+      headers: Object.assign({ Accept: 'application/json' }, serviceHeaders)
     });
     if (!res.ok) throw fail(503, 'unavailable');
     const rows = await res.json();
     return Array.isArray(rows) ? rows : [];
+  }
+
+  async function servicePatch(path, body) {
+    const res = await fetcher(supaUrl + path, {
+      method: 'PATCH',
+      headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }, serviceHeaders),
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw fail(503, 'unavailable');
   }
 
   async function isMember(roomId, userId) {
@@ -83,9 +149,20 @@ export function createHandler(env, fetcher) {
 
   async function loadMessage(id) {
     const rows = await serviceGet(
-      '/rest/v1/messages?select=id,room_id,kind,file_path,deleted_at&id=eq.' + encodeURIComponent(String(id)) + '&limit=1'
+      '/rest/v1/messages?select=id,room_id,kind,file_path,file_size,deleted_at&id=eq.' + encodeURIComponent(String(id)) + '&limit=1'
     );
     return rows[0] || null;
+  }
+
+  async function fileRows() {
+    const rows = [];
+    for (let off = 0; ; off += 1000) {
+      const page = await serviceGet(
+        '/rest/v1/messages?select=id,room_id,sender,file_path,file_name,file_size&kind=eq.file&file_path=not.is.null&order=id.asc&limit=1000&offset=' + off
+      );
+      rows.push(...page);
+      if (page.length < 1000) return rows;
+    }
   }
 
   async function b2Session() {
@@ -129,23 +206,106 @@ export function createHandler(env, fetcher) {
     return res.json();
   }
 
+  async function ensureSmallBucket() {
+    if (smallReady) return;
+    smallReady = true;
+    try {
+      await fetcher(supaUrl + '/storage/v1/bucket', {
+        method: 'POST',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, serviceHeaders),
+        body: JSON.stringify({
+          id: CONFIG.smallBucket,
+          name: CONFIG.smallBucket,
+          public: false,
+          file_size_limit: CONFIG.smallMaxBytes
+        })
+      });
+    } catch (e) {
+    }
+  }
+
+  async function smallUploadUrl(path) {
+    await ensureSmallBucket();
+    const res = await fetcher(supaUrl + '/storage/v1/object/upload/sign/' + CONFIG.smallBucket + '/' + encodePath(path), {
+      method: 'POST',
+      headers: serviceHeaders
+    });
+    if (!res.ok) throw fail(503, 'unavailable');
+    const d = await res.json();
+    if (!d || typeof d.url !== 'string' || d.url.charAt(0) !== '/') throw fail(503, 'unavailable');
+    return supaUrl + '/storage/v1' + d.url;
+  }
+
+  async function smallDownloadUrl(path) {
+    const res = await fetcher(supaUrl + '/storage/v1/object/sign/' + CONFIG.smallBucket + '/' + encodePath(path), {
+      method: 'POST',
+      headers: Object.assign({ 'Content-Type': 'application/json' }, serviceHeaders),
+      body: JSON.stringify({ expiresIn: CONFIG.downloadSeconds })
+    });
+    if (!res.ok) throw fail(503, 'unavailable');
+    const d = await res.json();
+    const s = d && (d.signedURL || d.signedUrl);
+    if (typeof s !== 'string' || s.charAt(0) !== '/') throw fail(503, 'unavailable');
+    return supaUrl + '/storage/v1' + s;
+  }
+
+  async function smallRemove(path) {
+    const res = await fetcher(supaUrl + '/storage/v1/object/' + CONFIG.smallBucket, {
+      method: 'DELETE',
+      headers: Object.assign({ 'Content-Type': 'application/json' }, serviceHeaders),
+      body: JSON.stringify({ prefixes: [path] })
+    });
+    if (!res.ok) throw fail(503, 'unavailable');
+  }
+
+  async function b2Remove(path) {
+    const list = await b2Call('b2_list_file_names', {
+      bucketId: (await b2Session()).bucketId,
+      startFileName: path,
+      maxFileCount: 1,
+      prefix: path
+    });
+    const hit = (list.files || []).find((f) => f.fileName === path);
+    if (!hit) return;
+    await b2Call('b2_delete_file_version', { fileId: hit.fileId, fileName: path });
+  }
+
+  async function evict(v) {
+    if (storeOf(v.path) === 'supabase') await smallRemove(v.path);
+    else await b2Remove(v.path);
+    await servicePatch('/rest/v1/messages?id=eq.' + encodeURIComponent(String(v.id)), { file_path: null });
+  }
+
   async function prepareUpload(user, body) {
     if (!roomOk(body.room_id)) throw fail(400, 'bad_request');
     const ext = fileExt(body.file_name);
-    if (!Object.prototype.hasOwnProperty.call(CONFIG.types, ext)) throw fail(400, 'bad_type');
+    if (!hasOwn(CONFIG.types, ext)) throw fail(400, 'bad_type');
     const size = body.file_size;
     if (!Number.isInteger(size) || size <= 0) throw fail(400, 'bad_request');
     if (size > CONFIG.maxBytes) throw fail(413, 'too_big');
     if (!(await isMember(body.room_id, user.id))) throw fail(403, 'forbidden');
+    const store = size <= CONFIG.smallMaxBytes ? 'supabase' : 'b2';
+    if (size > storeCap(store)) throw fail(413, 'too_big');
+    const victims = planRoom(await fileRows(), store, size, user.id);
+    if (victims.length) {
+      if (!sameIds(body.confirm_ids, victims)) return { needs_room: true, victims: publicVictims(victims) };
+      for (const v of victims) await evict(v);
+    }
+    const name = 'rooms/' + String(body.room_id) + '/' + crypto.randomUUID() + '-' + safeStem(body.file_name) + '.' + ext;
+    const content_type = CONFIG.types[ext];
+    if (store === 'supabase') {
+      const objectName = CONFIG.smallPrefix + name;
+      return { method: 'PUT', object_name: objectName, content_type, upload_url: await smallUploadUrl(objectName) };
+    }
     const sess = await b2Session();
     const up = await b2Call('b2_get_upload_url', { bucketId: sess.bucketId });
     if (!up.uploadUrl || !up.authorizationToken) throw fail(503, 'unavailable');
-    const objectName = 'rooms/' + String(body.room_id) + '/' + crypto.randomUUID() + '-' + safeStem(body.file_name) + '.' + ext;
     return {
+      method: 'POST',
+      object_name: name,
+      content_type,
       upload_url: up.uploadUrl,
-      upload_token: up.authorizationToken,
-      object_name: objectName,
-      content_type: CONFIG.types[ext]
+      upload_token: up.authorizationToken
     };
   }
 
@@ -154,9 +314,12 @@ export function createHandler(env, fetcher) {
     if (!Number.isInteger(id) || id <= 0) throw fail(400, 'bad_request');
     const row = await loadMessage(id);
     if (!row || row.kind !== 'file' || row.deleted_at || typeof row.file_path !== 'string') throw fail(404, 'not_found');
-    const roomId = String(row.room_id);
-    if (row.file_path.indexOf('rooms/' + roomId + '/') !== 0 || row.file_path.indexOf('..') > -1) throw fail(404, 'not_found');
+    const store = storeOf(row.file_path);
+    if (row.file_path.indexOf(roomPrefix(store, String(row.room_id))) !== 0 || row.file_path.indexOf('..') > -1) throw fail(404, 'not_found');
     if (!(await isMember(row.room_id, user.id))) throw fail(403, 'forbidden');
+    if (store === 'supabase') {
+      return { url: await smallDownloadUrl(row.file_path), expires_in: CONFIG.downloadSeconds };
+    }
     const sess = await b2Session();
     const auth = await b2Call('b2_get_download_authorization', {
       bucketId: sess.bucketId,
@@ -164,9 +327,8 @@ export function createHandler(env, fetcher) {
       validDurationInSeconds: CONFIG.downloadSeconds
     });
     if (!auth.authorizationToken) throw fail(503, 'unavailable');
-    const path = row.file_path.split('/').map(encodeURIComponent).join('/');
     return {
-      url: sess.downloadUrl + '/file/' + CONFIG.bucketName + '/' + path + '?Authorization=' + encodeURIComponent(auth.authorizationToken),
+      url: sess.downloadUrl + '/file/' + CONFIG.bucketName + '/' + encodePath(row.file_path) + '?Authorization=' + encodeURIComponent(auth.authorizationToken),
       expires_in: CONFIG.downloadSeconds
     };
   }
