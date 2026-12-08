@@ -1,21 +1,3 @@
-// nexus_ai reply proxy (Cloudflare Worker). Owner deploys this; the page never holds any AI key.
-//
-// Settings the owner sets in the Worker (not in the repo):
-//   Secret  OPENROUTER_API_KEY   key of the OpenRouter account (free models)
-//   Secret  GEMINI_API_KEY       key of the Google AI Studio project (free tier)
-//   Var     ALLOWED_ORIGIN       https://boody-3ta.github.io
-//   Var     SUPABASE_URL         same value as in assets/js/chat-config.js
-//   Var     SUPABASE_ANON_KEY    same public value as in assets/js/chat-config.js
-//   KV      AI_USAGE             optional KV namespace binding for the daily cap (see TODO below)
-//
-// Only signed-in NEXUS users (a valid Supabase session token) get a reply.
-// Models are tried in the order listed below. A limit or quota answer (HTTP 429,
-// or a quota message) moves on to the next model. Any other error stops the reply.
-//
-// Model ids checked against the providers' own lists:
-//   OpenRouter free models: https://openrouter.ai/api/v1/models (free = prompt and completion price 0, ids ending in ":free")
-//   Google Gemini free tier: https://aistudio.google.com/docs/pricing ("Free of charge" in the Free Tier column)
-//   Google quota errors return HTTP 429 RESOURCE_EXHAUSTED: https://ai.google.dev/gemini-api/docs/rate-limits
 
 const PROVIDERS = [
   {
@@ -32,11 +14,11 @@ const PROVIDERS = [
   }
 ];
 
-const MAX_IN = 500;          // characters per message
-const MAX_OUT = 500;         // tokens per reply
-const MAX_REPLY = 2000;      // characters returned to the page
-const MAX_HISTORY = 6;       // earlier turns sent along with the new message
-const DAILY_CAP = 20;        // messages per signed-in user per day (protects the free quotas)
+const MAX_IN = 500;
+const MAX_OUT = 500;
+const MAX_REPLY = 2000;
+const MAX_HISTORY = 6;
+const DAILY_CAP = 20;
 
 const SYSTEM = 'إنت nexus_ai، مساعد مذاكرة ودود على موقع NEXUS. ' +
   'ساعد الطالب يفهم المادة ويحل تمارينه خطوة خطوة بشكل بسيط. ' +
@@ -65,7 +47,6 @@ function clean(s, n) {
   return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
 }
 
-// Returns the Supabase user id for a valid session token, or null.
 async function userOf(token, env) {
   if (!token || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return null;
   try {
@@ -81,8 +62,6 @@ async function userOf(token, env) {
   }
 }
 
-// Per-user daily counter. TODO: needs a KV namespace bound as AI_USAGE in the Worker settings.
-// Until that binding exists the cap is not enforced (the free quotas are then only protected by the provider limits).
 async function underDailyCap(userId, env) {
   if (!env.AI_USAGE) return true;
   const key = 'u:' + new Date().toISOString().slice(0, 10) + ':' + userId;
@@ -118,7 +97,6 @@ export default {
     const msg = clean(body && body.message, MAX_IN);
     if (!msg) return json({ error: 'empty' }, 400, h);
 
-    // Text only: earlier turns are kept to plain user and assistant text.
     const history = (Array.isArray(body.history) ? body.history : [])
       .slice(-MAX_HISTORY)
       .map((t) => ({ role: t && t.role === 'assistant' ? 'assistant' : 'user', content: clean(t && t.content, MAX_IN) }))
@@ -144,7 +122,7 @@ export default {
           return json({ error: 'upstream' }, 502, h);
         }
         if (!r.ok) {
-          if (isLimit(r.status, text)) continue; // free limit reached: try the next model
+          if (isLimit(r.status, text)) continue;
           return json({ error: 'upstream', code: r.status }, 502, h);
         }
         let j = null;

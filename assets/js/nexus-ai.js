@@ -3,9 +3,6 @@
 
   if (window.NXA_AI) return;
 
-  // The AI call goes to a server endpoint (see cloudflare/ai-worker.js).
-  // No AI provider key lives on this page. Until the owner sets the real
-  // endpoint in assets/js/chat-config.js, the bot answers with a "not on yet" note.
   var ROW_SEL = '#chIt [data-nxa="1"]';
   var MAX_CHARS = 500;
   var TIMEOUT_MS = 30000;
@@ -151,7 +148,6 @@
   }
   function ask(text) {
     var t = tx();
-    // The last few turns go along so follow-up questions make sense (the server caps them again).
     var history = log.slice(-6).map(function (m) {
       return { role: m.me ? 'user' : 'assistant', content: m.text };
     });
@@ -232,7 +228,6 @@
   s.textContent = STYLE;
   document.head.appendChild(s);
 
-  // Clicking any other row in the chat list turns this bot's highlight off.
   document.addEventListener('click', function (e) {
     var inList = e.target && e.target.closest ? e.target.closest('#chIt') : null;
     if (!inList) return;
@@ -241,7 +236,6 @@
     applyRowState();
   }, true);
 
-  // The chat list is redrawn often; keep this row's highlight in step with the pane.
   var pend = 0;
   var observer = new MutationObserver(function () {
     clearTimeout(pend);
