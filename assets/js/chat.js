@@ -12,8 +12,7 @@
   var QUICK = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
   var FALLBACK_EMOJI = '😀😂🥹😍😎🤔😭😡👍👏🙏💪🔥✨🎉❤️💯📚✏️☕🌙🚀🧠😴🤝👀🙌😅🥳😇🤩😬🤣😊😉😘😢😤😱🤗🙄😏🥰😋🤤🤓🫡🫶👌✌️🤞👋🙈💔💙💚💛🧡💜🖤🎯🏆⭐🌟🍕🍫🎧🎮⚽📱💡✅❌⚠️'.match(/\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic})*/gu);
   var GIFCATS = [['', 'Trending', 'رائج'], ['lol', 'LOL', 'ضحك'], ['love', 'Love', 'حب'], ['thanks', 'Thanks', 'شكراً'], ['wow', 'Wow', 'واو'], ['sad', 'Sad', 'حزين'], ['good luck', 'Good luck', 'حظاً سعيداً'], ['study', 'Study', 'مذاكرة'], ['party', 'Party', 'احتفال']];
-  var FILE_BKT = 'chat-files';
-  var FILE_MAX = 10 * 1024 * 1024;
+  var FILE_MAX = 30 * 1024 * 1024;
   var FILE_URL_MS = 50 * 60 * 1000;
   var FILE_TYPES = {
     jpg: 'image/jpeg',
@@ -81,7 +80,7 @@
       gerr: 'تعذّر تحميل الـ GIF',
       attach: 'إرفاق ملف',
       fileL: 'ملف',
-      fileBig: 'الملف أكبر من 10 ميجابايت',
+      fileBig: 'الملف أكبر من 30 ميجابايت',
       fileType: 'نوع الملف غير مسموح به',
       fileUp: 'جارٍ رفع الملف…',
       fileFail: 'تعذّر إرسال الملف',
@@ -189,7 +188,7 @@
       gerr: 'Could not load GIFs',
       attach: 'Attach a file',
       fileL: 'File',
-      fileBig: 'File is bigger than 10 MB',
+      fileBig: 'File is bigger than 30 MB',
       fileType: 'This file type is not allowed',
       fileUp: 'Uploading file…',
       fileFail: 'Could not send the file',
@@ -1749,9 +1748,6 @@
     var fresh = S.fresh[m.id] && Date.now() - S.fresh[m.id] < 1500 ? ' ch-new' : '';
     return '<button type="button" class="ch-rxs' + (mine ? ' mine' : '') + fresh + '" data-i="' + m.id + '" aria-label="' + L.react + '">' + order.slice(0, 3).join('') + (n > 1 ? '<b>' + n + '</b>' : '') + '</button>';
   }
-  var uid = function () {
-    return window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
-  };
   var fileExt = function (n) {
     var s = String(n || ''),
       i = s.lastIndexOf('.');
@@ -1769,21 +1765,24 @@
     if (b < 1048576) return Math.round(b / 1024) + ' KB';
     return (b / 1048576).toFixed(1) + ' MB';
   };
+  var safeB2 = function (u) {
+    return /^https:\/\/[^\/?#]+\.backblazeb2\.com\/file\//.test(String(u || ''));
+  };
   function fileCard(m, img) {
-    var p = esc(m.file_path),
+    var i = esc(m.id),
       n = esc(m.file_name || 'file');
-    if (img) return '<div class="ch-fimg" data-fp="' + p + '" data-fn="' + n + '"></div>';
-    return '<a class="ch-file" data-fp="' + p + '" data-fn="' + n + '" aria-label="' + L.fileDl + ': ' + n + '"><span class="ch-fic2">' + ic('clip', 18) + '</span><span class="fm"><b>' + n + '</b><small>' + esc(fmtSize(m.file_size || 0)) + '</small></span><span class="fd">' + ic('dl', 18) + '</span></a>';
+    if (img) return '<div class="ch-fimg" data-fi="' + i + '" data-fn="' + n + '"></div>';
+    return '<a class="ch-file" data-fi="' + i + '" data-fn="' + n + '" aria-label="' + L.fileDl + ': ' + n + '"><span class="ch-fic2">' + ic('clip', 18) + '</span><span class="fm"><b>' + n + '</b><small>' + esc(fmtSize(m.file_size || 0)) + '</small></span><span class="fd">' + ic('dl', 18) + '</span></a>';
   }
   function fileMsg(m, cls, who, rx, meta) {
     var img = isImg(fileExt(m.file_name));
     return '<div class="' + cls + (img ? ' g' : ' f') + (m._pending ? ' pd' : '') + '" data-i="' + m.id + '">' + who + quoteHtml(m) + fileCard(m, img) + rx + meta + '</div>';
   }
-  function paintFile(p) {
-    var c = S.furl[p];
-    if (!c || !c.u || c.u.indexOf(CFG.SUPABASE_URL + '/storage/') !== 0) return;
-    Array.prototype.forEach.call(root.querySelectorAll('[data-fp]'), function (el) {
-      if (el.getAttribute('data-fp') !== p) return;
+  function paintFile(id) {
+    var c = S.furl[id];
+    if (!c || !c.u) return;
+    Array.prototype.forEach.call(root.querySelectorAll('[data-fi]'), function (el) {
+      if (el.getAttribute('data-fi') !== String(id)) return;
       if (el.classList.contains('ch-fimg')) {
         el.innerHTML = '<a href="' + esc(c.u) + '" target="_blank" rel="noopener"><img src="' + esc(c.u) + '" alt="' + esc(el.getAttribute('data-fn') || '') + '" loading="lazy" draggable="false"></a>';
       } else el.setAttribute('href', c.u);
@@ -1791,44 +1790,65 @@
   }
   function fileLinks() {
     var seen = {};
-    Array.prototype.forEach.call(root.querySelectorAll('[data-fp]'), function (el) {
-      var p = el.getAttribute('data-fp');
-      if (seen[p]) return;
-      seen[p] = true;
-      var c = S.furl[p];
-      if (c && c.u && c.t > Date.now()) return paintFile(p);
+    Array.prototype.forEach.call(root.querySelectorAll('[data-fi]'), function (el) {
+      var id = el.getAttribute('data-fi');
+      if (seen[id] || !/^\d+$/.test(id)) return;
+      seen[id] = true;
+      var c = S.furl[id];
+      if (c && c.u && c.t > Date.now()) return paintFile(id);
       if (c && c.busy) return;
-      S.furl[p] = { busy: true };
-      sb.storage.from(FILE_BKT).createSignedUrl(p, 3600, { download: el.getAttribute('data-fn') || true }).then(function (r) {
-        S.furl[p] = r.error || !r.data ? null : { u: r.data.signedUrl, t: Date.now() + FILE_URL_MS };
-        paintFile(p);
-      }, function () {
-        S.furl[p] = null;
+      S.furl[id] = { busy: true };
+      fileCall({ action: 'download', message_id: Number(id) }).then(function (d) {
+        S.furl[id] = d && safeB2(d.url) ? { u: d.url, t: Date.now() + FILE_URL_MS } : null;
+        paintFile(id);
       });
     });
+  }
+  async function fileCall(body) {
+    try {
+      var r = await sb.functions.invoke('chat-files', { body: body });
+      return r.error || !r.data || r.data.error ? null : r.data;
+    } catch (e) {
+      return null;
+    }
+  }
+  async function sha1Hex(f) {
+    var d = await crypto.subtle.digest('SHA-1', await f.arrayBuffer());
+    return Array.prototype.map.call(new Uint8Array(d), function (b) {
+      return ('0' + b.toString(16)).slice(-2);
+    }).join('');
   }
   async function sendFile(f) {
     var r = S.active;
     if (!r || !f) return;
     if (!fileMime(f.name)) return toast(L.fileType);
     if (!f.size || f.size > FILE_MAX) return toast(f.size ? L.fileBig : L.fileFail);
-    var path = r.id + '/' + uid() + '-' + String(f.name).replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 80);
+    var name = String(f.name).slice(0, 200);
     toast(L.fileUp);
-    var up = await sb.storage.from(FILE_BKT).upload(path, f, {
-      contentType: fileMime(f.name),
-      cacheControl: '3600',
-      upsert: false
-    });
-    if (up.error) return toast(L.fileFail);
-    if (S.active !== r) {
-      sb.storage.from(FILE_BKT).remove([path]);
-      return toast(L.fileFail);
+    var up = await fileCall({ action: 'upload', room_id: r.id, file_name: name, file_size: f.size });
+    if (!up || !up.upload_url || !up.upload_token || !up.object_name) return toast(L.fileFail);
+    var sent = null;
+    try {
+      sent = await fetch(up.upload_url, {
+        method: 'POST',
+        headers: {
+          Authorization: up.upload_token,
+          'X-Bz-File-Name': encodeURIComponent(up.object_name),
+          'Content-Type': up.content_type || 'application/octet-stream',
+          'X-Bz-Content-Sha1': await sha1Hex(f)
+        },
+        body: f
+      });
+    } catch (e) {
+      sent = null;
     }
+    if (!sent || !sent.ok) return toast(L.fileFail);
+    if (S.active !== r) return toast(L.fileFail);
     await post({
       kind: 'file',
       body: null,
-      file_path: path,
-      file_name: String(f.name).slice(0, 200),
+      file_path: up.object_name,
+      file_name: name,
       file_size: f.size
     });
   }
