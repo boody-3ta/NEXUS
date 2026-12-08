@@ -244,3 +244,13 @@ html:not(.nx-chat-on) #nav a[data-v="chat"],html:not(.nx-chat-on) #v-chat{displa
 .ch-msgs.selmode .ch-m{cursor:pointer;-webkit-user-select:none;user-select:none}
 .ch-m.sel{outline:2px solid var(--acc);outline-offset:2px}
 .ch-m.sel::after{content:"✓";position:absolute;top:-8px;inset-inline-end:-8px;width:20px;height:20px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:12px;line-height:1;font-style:normal}
+.ch-m.f{max-width:min(300px,76%);user-select:text;-webkit-user-select:text}
+.ch-file{display:flex;align-items:center;gap:10px;min-width:190px;color:inherit;text-decoration:none;cursor:pointer;-webkit-user-select:none;user-select:none}
+.ch-fic2{width:38px;height:38px;flex:none;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
+.ch-file .fm{display:flex;flex-direction:column;min-width:0;flex:1}
+.ch-file .fm b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-file .fm small{font-size:11.5px;opacity:.7}
+.ch-file .fd{display:grid;place-items:center;flex:none;opacity:.75}
+.ch-fimg{display:block;min-width:150px;min-height:110px;border-radius:14px;overflow:hidden;background:color-mix(in srgb,var(--text) 8%,var(--card))}
+.ch-fimg a{display:block;line-height:0}
+.ch-fimg img{display:block;width:100%;height:auto;max-height:300px;object-fit:cover;border-radius:14px}

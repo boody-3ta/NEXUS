@@ -12,6 +12,35 @@
   var QUICK = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
   var FALLBACK_EMOJI = '😀😂🥹😍😎🤔😭😡👍👏🙏💪🔥✨🎉❤️💯📚✏️☕🌙🚀🧠😴🤝👀🙌😅🥳😇🤩😬🤣😊😉😘😢😤😱🤗🙄😏🥰😋🤤🤓🫡🫶👌✌️🤞👋🙈💔💙💚💛🧡💜🖤🎯🏆⭐🌟🍕🍫🎧🎮⚽📱💡✅❌⚠️'.match(/\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic})*/gu);
   var GIFCATS = [['', 'Trending', 'رائج'], ['lol', 'LOL', 'ضحك'], ['love', 'Love', 'حب'], ['thanks', 'Thanks', 'شكراً'], ['wow', 'Wow', 'واو'], ['sad', 'Sad', 'حزين'], ['good luck', 'Good luck', 'حظاً سعيداً'], ['study', 'Study', 'مذاكرة'], ['party', 'Party', 'احتفال']];
+  var FILE_BKT = 'chat-files';
+  var FILE_MAX = 10 * 1024 * 1024;
+  var FILE_URL_MS = 50 * 60 * 1000;
+  var FILE_TYPES = {
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    png: 'image/png',
+    gif: 'image/gif',
+    webp: 'image/webp',
+    pdf: 'application/pdf',
+    doc: 'application/msword',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xls: 'application/vnd.ms-excel',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ppt: 'application/vnd.ms-powerpoint',
+    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    txt: 'text/plain',
+    csv: 'text/csv',
+    mp3: 'audio/mpeg',
+    m4a: 'audio/mp4',
+    wav: 'audio/wav',
+    ogg: 'audio/ogg',
+    mp4: 'video/mp4',
+    webm: 'video/webm',
+    mov: 'video/quicktime'
+  };
+  var FILE_ACCEPT = Object.keys(FILE_TYPES).map(function (e) {
+    return '.' + e;
+  }).join(',');
   var D = {
     ar: {
       title: 'الدردشة',
@@ -50,6 +79,13 @@
       yesterday: 'أمس',
       gifq: 'ابحث في GIF…',
       gerr: 'تعذّر تحميل الـ GIF',
+      attach: 'إرفاق ملف',
+      fileL: 'ملف',
+      fileBig: 'الملف أكبر من 10 ميجابايت',
+      fileType: 'نوع الملف غير مسموح به',
+      fileUp: 'جارٍ رفع الملف…',
+      fileFail: 'تعذّر إرسال الملف',
+      fileDl: 'تحميل',
       found: 'مستخدمون',
       pub: 'مجموعة عامة',
       prot: 'مجموعة بكلمة مرور',
@@ -151,6 +187,13 @@
       yesterday: 'Yesterday',
       gifq: 'Search GIFs…',
       gerr: 'Could not load GIFs',
+      attach: 'Attach a file',
+      fileL: 'File',
+      fileBig: 'File is bigger than 10 MB',
+      fileType: 'This file type is not allowed',
+      fileUp: 'Uploading file…',
+      fileFail: 'Could not send the file',
+      fileDl: 'Download',
       found: 'People',
       pub: 'Public group',
       prot: 'Password group',
@@ -248,7 +291,8 @@
       flags: {},
       fresh: {},
       rxNote: {},
-      mem: []
+      mem: [],
+      furl: {}
     };
   };
   var nxmSelected = false,
@@ -345,6 +389,8 @@
     down: '<path d="M6 9l6 6 6-6"/>',
     copy: '<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
     edit: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>',
+    clip: '<path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/>',
+    dl: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
     ban: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -673,7 +719,7 @@
     return true;
   }
   async function loadLast() {
-    var q = await sb.from('messages').select('id,room_id,kind,body,sender,created_at,deleted_at').order('id', {
+    var q = await sb.from('messages').select('id,room_id,kind,body,sender,created_at,deleted_at,file_name').order('id', {
       ascending: false
     }).limit(400);
     if (q.error) return;
@@ -953,7 +999,7 @@
       n = S.rxNote[x.id];
     if (n && (!l || n.t > +new Date(l.created_at))) return L.reacted.replace('{n}', n.name).replace('{e}', n.emoji).replace('{t}', n.text);
     if (!l) return x.kind === 'dm' ? '' : x.description || (x.has_password ? L.prot : L.pub);
-    var body = l.deleted_at ? L.gone : l.kind === 'gif' ? 'GIF' : l.body || '';
+    var body = l.deleted_at ? L.gone : l.kind === 'gif' ? 'GIF' : l.kind === 'file' ? L.fileL + ': ' + (l.file_name || '') : l.body || '';
     if (l.deleted_at) return body;
     if (l.sender === me.id) return L.you + ': ' + body;
     return x.kind === 'room' ? (S.names[l.sender] || '…') + ': ' + body : body;
@@ -1310,7 +1356,7 @@
       M.innerHTML = '<div class="ch-empty">' + L.pick + '</div>';
       return;
     }
-    M.innerHTML = '<div class="ch-top"><button class="ch-rb ch-back" id="chBk" aria-label="' + L.back + '">' + ic('back') + '</button><span class="avw">' + av(r.name, 42, r.peerAvatar) + '<i class="dot" id="chDot" hidden></i></span><div class="t"><b>' + esc(r.name) + '</b><small id="chSub"></small></div><button class="ch-rb" id="chMore" aria-label="' + L.sxMore + '">' + ic('dots', 22) + '</button><div class="ch-selbar" id="chSelBar" hidden><button class="ch-rb" id="chSx" aria-label="' + L.cancel + '">' + ic('x', 20) + '</button><b id="chSn"></b><button class="ch-rb" id="chSc" aria-label="' + L.copy + '">' + ic('copy', 20) + '</button><button class="ch-rb" id="chSd" aria-label="' + L.del + '">' + ic('trash', 20) + '</button></div></div>' + '<div class="ch-msgs" id="chM"></div>' + '<div class="ch-eb" id="chEb" hidden><span class="ico">' + ic('edit', 18) + '</span><div class="tx"><b>' + L.editing + '</b><small id="chEt"></small></div><button class="ch-rb" id="chEx" aria-label="' + L.cancel + '">' + ic('x', 18) + '</button></div>' + '<div class="ch-eb" id="chRb" hidden><span class="ico">' + ic('reply', 18) + '</span><div class="tx"><b id="chRn"></b><small id="chRt2"></small></div><button class="ch-rb" id="chRx" aria-label="' + L.cancel + '">' + ic('x', 18) + '</button></div>' + '<div class="ch-in"><textarea id="chT2" rows="1" placeholder="' + L.msg + '" aria-label="' + L.msg + '"></textarea><button class="ch-rb" id="chG" aria-label="GIF"><span class="gifb">GIF</span></button><button class="ch-rb" id="chE2" aria-label="emoji">' + ic('smile', 26) + '</button><button class="ch-send" id="chS" aria-label="' + L.sendL + '">' + ic('send', 21) + '</button></div>';
+    M.innerHTML = '<div class="ch-top"><button class="ch-rb ch-back" id="chBk" aria-label="' + L.back + '">' + ic('back') + '</button><span class="avw">' + av(r.name, 42, r.peerAvatar) + '<i class="dot" id="chDot" hidden></i></span><div class="t"><b>' + esc(r.name) + '</b><small id="chSub"></small></div><button class="ch-rb" id="chMore" aria-label="' + L.sxMore + '">' + ic('dots', 22) + '</button><div class="ch-selbar" id="chSelBar" hidden><button class="ch-rb" id="chSx" aria-label="' + L.cancel + '">' + ic('x', 20) + '</button><b id="chSn"></b><button class="ch-rb" id="chSc" aria-label="' + L.copy + '">' + ic('copy', 20) + '</button><button class="ch-rb" id="chSd" aria-label="' + L.del + '">' + ic('trash', 20) + '</button></div></div>' + '<div class="ch-msgs" id="chM"></div>' + '<div class="ch-eb" id="chEb" hidden><span class="ico">' + ic('edit', 18) + '</span><div class="tx"><b>' + L.editing + '</b><small id="chEt"></small></div><button class="ch-rb" id="chEx" aria-label="' + L.cancel + '">' + ic('x', 18) + '</button></div>' + '<div class="ch-eb" id="chRb" hidden><span class="ico">' + ic('reply', 18) + '</span><div class="tx"><b id="chRn"></b><small id="chRt2"></small></div><button class="ch-rb" id="chRx" aria-label="' + L.cancel + '">' + ic('x', 18) + '</button></div>' + '<div class="ch-in"><textarea id="chT2" rows="1" placeholder="' + L.msg + '" aria-label="' + L.msg + '"></textarea><button class="ch-rb" id="chF" aria-label="' + L.attach + '">' + ic('clip', 22) + '</button><input type="file" id="chFi" hidden accept="' + FILE_ACCEPT + '"><button class="ch-rb" id="chG" aria-label="GIF"><span class="gifb">GIF</span></button><button class="ch-rb" id="chE2" aria-label="emoji">' + ic('smile', 26) + '</button><button class="ch-send" id="chS" aria-label="' + L.sendL + '">' + ic('send', 21) + '</button></div>';
     $('#chBk').onclick = function () {
       $('#chR').classList.remove('open');
     };
@@ -1337,6 +1383,14 @@
     $('#chRx').onclick = cancelReply;
     $('#chE2').onclick = function () {
       pop('emoji');
+    };
+    $('#chF').onclick = function () {
+      $('#chFi').click();
+    };
+    $('#chFi').onchange = function () {
+      var f = this.files && this.files[0];
+      this.value = '';
+      if (f) sendFile(f);
     };
     $('#chG').onclick = function () {
       pop('gif');
@@ -1660,6 +1714,7 @@
   function snippet(m) {
     if (!m) return L.msgFallback;
     if (m.deleted_at) return L.gone;
+    if (m.kind === 'file') return L.fileL + ': ' + (m.file_name || '');
     return m.kind === 'gif' ? 'GIF' : m.body || '';
   }
   function quoteHtml(m) {
@@ -1694,6 +1749,89 @@
     var fresh = S.fresh[m.id] && Date.now() - S.fresh[m.id] < 1500 ? ' ch-new' : '';
     return '<button type="button" class="ch-rxs' + (mine ? ' mine' : '') + fresh + '" data-i="' + m.id + '" aria-label="' + L.react + '">' + order.slice(0, 3).join('') + (n > 1 ? '<b>' + n + '</b>' : '') + '</button>';
   }
+  var uid = function () {
+    return window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+  };
+  var fileExt = function (n) {
+    var s = String(n || ''),
+      i = s.lastIndexOf('.');
+    return i < 0 ? '' : s.slice(i + 1).toLowerCase();
+  };
+  var fileMime = function (n) {
+    var e = fileExt(n);
+    return Object.prototype.hasOwnProperty.call(FILE_TYPES, e) ? FILE_TYPES[e] : null;
+  };
+  var isImg = function (e) {
+    return ['jpg', 'jpeg', 'png', 'gif', 'webp'].indexOf(e) > -1;
+  };
+  var fmtSize = function (b) {
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return Math.round(b / 1024) + ' KB';
+    return (b / 1048576).toFixed(1) + ' MB';
+  };
+  function fileCard(m, img) {
+    var p = esc(m.file_path),
+      n = esc(m.file_name || 'file');
+    if (img) return '<div class="ch-fimg" data-fp="' + p + '" data-fn="' + n + '"></div>';
+    return '<a class="ch-file" data-fp="' + p + '" data-fn="' + n + '" aria-label="' + L.fileDl + ': ' + n + '"><span class="ch-fic2">' + ic('clip', 18) + '</span><span class="fm"><b>' + n + '</b><small>' + esc(fmtSize(m.file_size || 0)) + '</small></span><span class="fd">' + ic('dl', 18) + '</span></a>';
+  }
+  function fileMsg(m, cls, who, rx, meta) {
+    var img = isImg(fileExt(m.file_name));
+    return '<div class="' + cls + (img ? ' g' : ' f') + (m._pending ? ' pd' : '') + '" data-i="' + m.id + '">' + who + quoteHtml(m) + fileCard(m, img) + rx + meta + '</div>';
+  }
+  function paintFile(p) {
+    var c = S.furl[p];
+    if (!c || !c.u || c.u.indexOf(CFG.SUPABASE_URL + '/storage/') !== 0) return;
+    Array.prototype.forEach.call(root.querySelectorAll('[data-fp]'), function (el) {
+      if (el.getAttribute('data-fp') !== p) return;
+      if (el.classList.contains('ch-fimg')) {
+        el.innerHTML = '<a href="' + esc(c.u) + '" target="_blank" rel="noopener"><img src="' + esc(c.u) + '" alt="' + esc(el.getAttribute('data-fn') || '') + '" loading="lazy" draggable="false"></a>';
+      } else el.setAttribute('href', c.u);
+    });
+  }
+  function fileLinks() {
+    var seen = {};
+    Array.prototype.forEach.call(root.querySelectorAll('[data-fp]'), function (el) {
+      var p = el.getAttribute('data-fp');
+      if (seen[p]) return;
+      seen[p] = true;
+      var c = S.furl[p];
+      if (c && c.u && c.t > Date.now()) return paintFile(p);
+      if (c && c.busy) return;
+      S.furl[p] = { busy: true };
+      sb.storage.from(FILE_BKT).createSignedUrl(p, 3600, { download: el.getAttribute('data-fn') || true }).then(function (r) {
+        S.furl[p] = r.error || !r.data ? null : { u: r.data.signedUrl, t: Date.now() + FILE_URL_MS };
+        paintFile(p);
+      }, function () {
+        S.furl[p] = null;
+      });
+    });
+  }
+  async function sendFile(f) {
+    var r = S.active;
+    if (!r || !f) return;
+    if (!fileMime(f.name)) return toast(L.fileType);
+    if (!f.size || f.size > FILE_MAX) return toast(f.size ? L.fileBig : L.fileFail);
+    var path = r.id + '/' + uid() + '-' + String(f.name).replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 80);
+    toast(L.fileUp);
+    var up = await sb.storage.from(FILE_BKT).upload(path, f, {
+      contentType: fileMime(f.name),
+      cacheControl: '3600',
+      upsert: false
+    });
+    if (up.error) return toast(L.fileFail);
+    if (S.active !== r) {
+      sb.storage.from(FILE_BKT).remove([path]);
+      return toast(L.fileFail);
+    }
+    await post({
+      kind: 'file',
+      body: null,
+      file_path: path,
+      file_name: String(f.name).slice(0, 200),
+      file_size: f.size
+    });
+  }
   function drawMsgs(stick) {
     var box = $('#chM');
     if (!box || !S.active) return;
@@ -1719,9 +1857,10 @@
       var more = '',
         rx = gone ? '' : rxHtml(m);
       if (rx) cls += ' hasrx';
-      if (gone) h += '<div class="' + cls + ' del" data-i="' + m.id + '">' + who + '<span class="gn">' + ic('ban', 15) + L.gone + '</span>' + meta + '</div>';else if (m.kind === 'gif' && safeGif(m.gif_url)) h += '<div class="' + cls + ' g" data-i="' + m.id + '">' + who + more + quoteHtml(m) + '<img src="' + esc(m.gif_url) + '" alt="GIF" loading="lazy" draggable="false">' + rx + meta + '</div>';else h += '<div class="' + cls + (m._pending ? ' pd' : '') + '" data-i="' + m.id + '">' + who + more + quoteHtml(m) + '<span class="ch-tx">' + esc(m.body) + '</span>' + rx + meta + '</div>';
+      if (gone) h += '<div class="' + cls + ' del" data-i="' + m.id + '">' + who + '<span class="gn">' + ic('ban', 15) + L.gone + '</span>' + meta + '</div>';else if (m.kind === 'gif' && safeGif(m.gif_url)) h += '<div class="' + cls + ' g" data-i="' + m.id + '">' + who + more + quoteHtml(m) + '<img src="' + esc(m.gif_url) + '" alt="GIF" loading="lazy" draggable="false">' + rx + meta + '</div>';else if (m.kind === 'file' && m.file_path) h += fileMsg(m, cls, who, rx, meta);else h += '<div class="' + cls + (m._pending ? ' pd' : '') + '" data-i="' + m.id + '">' + who + more + quoteHtml(m) + '<span class="ch-tx">' + esc(m.body) + '</span>' + rx + meta + '</div>';
     });
     box.innerHTML = h;
+    fileLinks();
     selMark();
     if (stick || near) box.scrollTop = box.scrollHeight;else box.scrollTop = st;
     box.querySelectorAll('.g img').forEach(function (im) {
