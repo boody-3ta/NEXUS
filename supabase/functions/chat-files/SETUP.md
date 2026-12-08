@@ -35,4 +35,4 @@ The chat `messages` table must have the columns `file_path` (text), `file_name` 
 - Files uploaded with the earlier Supabase storage version are not reachable through this function.
 - Each upload permission is issued for one file. Backblaze limits such permissions to 24 hours and they cover the bucket, so keep the upload count in mind if the chat is ever opened to strangers.
 - Download links expire after one hour; the browser asks again after 50 minutes.
-- Browser side: `assets/js/chat.js` (cache version `chat.js?v=11` in `index.html`).
+- Browser side: `assets/js/chat.js` (cache version `chat.js?v=13` in `index.html`).

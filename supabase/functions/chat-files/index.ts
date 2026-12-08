@@ -278,8 +278,7 @@ export function createHandler(env, fetcher) {
 
   async function prepareUpload(user, body) {
     if (!roomOk(body.room_id)) throw fail(400, 'bad_request');
-    const ext = fileExt(body.file_name);
-    if (!hasOwn(CONFIG.types, ext)) throw fail(400, 'bad_type');
+    const ext = fileExt(body.file_name).replace(/[^a-z0-9]/g, '').slice(0, 16);
     const size = body.file_size;
     if (!Number.isInteger(size) || size <= 0) throw fail(400, 'bad_request');
     if (size > CONFIG.maxBytes) throw fail(413, 'too_big');
@@ -291,8 +290,8 @@ export function createHandler(env, fetcher) {
       if (!sameIds(body.confirm_ids, victims)) return { needs_room: true, victims: publicVictims(victims) };
       for (const v of victims) await evict(v);
     }
-    const name = 'rooms/' + String(body.room_id) + '/' + crypto.randomUUID() + '-' + safeStem(body.file_name) + '.' + ext;
-    const content_type = CONFIG.types[ext];
+    const name = 'rooms/' + String(body.room_id) + '/' + crypto.randomUUID() + '-' + safeStem(body.file_name) + (ext ? '.' + ext : '');
+    const content_type = hasOwn(CONFIG.types, ext) ? CONFIG.types[ext] : 'application/octet-stream';
     if (store === 'supabase') {
       const objectName = CONFIG.smallPrefix + name;
       return { method: 'PUT', object_name: objectName, content_type, upload_url: await smallUploadUrl(objectName) };

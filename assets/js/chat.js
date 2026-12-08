@@ -37,9 +37,6 @@
     webm: 'video/webm',
     mov: 'video/quicktime'
   };
-  var FILE_ACCEPT = Object.keys(FILE_TYPES).map(function (e) {
-    return '.' + e;
-  }).join(',');
   var D = {
     ar: {
       title: 'الدردشة',
@@ -85,7 +82,6 @@
       fileGone: 'تم حذف الملف',
       roomOwn: 'سيتم حذف أقدم ملف أرسلته ({n}) لإفساح مكان للملف الجديد',
       roomSite: 'سيتم حذف أقدم ملف على الموقع لإفساح مكان للملف الجديد',
-      fileType: 'نوع الملف غير مسموح به',
       fileUp: 'جارٍ رفع الملف…',
       fileFail: 'تعذّر إرسال الملف',
       fileDl: 'تحميل',
@@ -197,7 +193,6 @@
       fileGone: 'File removed',
       roomOwn: 'Your oldest file ({n}) is being removed to make room for this one',
       roomSite: 'The oldest file on the site is being removed to make room for this one',
-      fileType: 'This file type is not allowed',
       fileUp: 'Uploading file…',
       fileFail: 'Could not send the file',
       fileDl: 'Download',
@@ -1364,7 +1359,7 @@
       M.innerHTML = '<div class="ch-empty">' + L.pick + '</div>';
       return;
     }
-    M.innerHTML = '<div class="ch-top"><button class="ch-rb ch-back" id="chBk" aria-label="' + L.back + '">' + ic('back') + '</button><span class="avw">' + av(r.name, 42, r.peerAvatar) + '<i class="dot" id="chDot" hidden></i></span><div class="t"><b>' + esc(r.name) + '</b><small id="chSub"></small></div><button class="ch-rb" id="chMore" aria-label="' + L.sxMore + '">' + ic('dots', 22) + '</button><div class="ch-selbar" id="chSelBar" hidden><button class="ch-rb" id="chSx" aria-label="' + L.cancel + '">' + ic('x', 20) + '</button><b id="chSn"></b><button class="ch-rb" id="chSc" aria-label="' + L.copy + '">' + ic('copy', 20) + '</button><button class="ch-rb" id="chSd" aria-label="' + L.del + '">' + ic('trash', 20) + '</button></div></div>' + '<div class="ch-msgs" id="chM"></div>' + '<div class="ch-eb" id="chEb" hidden><span class="ico">' + ic('edit', 18) + '</span><div class="tx"><b>' + L.editing + '</b><small id="chEt"></small></div><button class="ch-rb" id="chEx" aria-label="' + L.cancel + '">' + ic('x', 18) + '</button></div>' + '<div class="ch-eb" id="chRb" hidden><span class="ico">' + ic('reply', 18) + '</span><div class="tx"><b id="chRn"></b><small id="chRt2"></small></div><button class="ch-rb" id="chRx" aria-label="' + L.cancel + '">' + ic('x', 18) + '</button></div>' + '<div class="ch-pv" id="chPv" hidden><div class="ch-pvm" id="chPvM"></div><div class="ch-pvc"><textarea id="chPvT" rows="1" placeholder="' + L.capPh + '" aria-label="' + L.capPh + '"></textarea><button class="ch-rb" id="chPvX" aria-label="' + L.cancel + '">' + ic('x', 18) + '</button><button class="ch-send" id="chPvS" aria-label="' + L.sendL + '">' + ic('send', 21) + '</button></div></div>' + '<div class="ch-in"><textarea id="chT2" rows="1" placeholder="' + L.msg + '" aria-label="' + L.msg + '"></textarea><button class="ch-rb" id="chF" aria-label="' + L.attach + '">' + ic('clip', 22) + '</button><input type="file" id="chFi" hidden accept="' + FILE_ACCEPT + '"><button class="ch-rb" id="chG" aria-label="GIF"><span class="gifb">GIF</span></button><button class="ch-rb" id="chE2" aria-label="emoji">' + ic('smile', 26) + '</button><button class="ch-send" id="chS" aria-label="' + L.sendL + '">' + ic('send', 21) + '</button></div>';
+    M.innerHTML = '<div class="ch-top"><button class="ch-rb ch-back" id="chBk" aria-label="' + L.back + '">' + ic('back') + '</button><span class="avw">' + av(r.name, 42, r.peerAvatar) + '<i class="dot" id="chDot" hidden></i></span><div class="t"><b>' + esc(r.name) + '</b><small id="chSub"></small></div><button class="ch-rb" id="chMore" aria-label="' + L.sxMore + '">' + ic('dots', 22) + '</button><div class="ch-selbar" id="chSelBar" hidden><button class="ch-rb" id="chSx" aria-label="' + L.cancel + '">' + ic('x', 20) + '</button><b id="chSn"></b><button class="ch-rb" id="chSc" aria-label="' + L.copy + '">' + ic('copy', 20) + '</button><button class="ch-rb" id="chSd" aria-label="' + L.del + '">' + ic('trash', 20) + '</button></div></div>' + '<div class="ch-msgs" id="chM"></div>' + '<div class="ch-eb" id="chEb" hidden><span class="ico">' + ic('edit', 18) + '</span><div class="tx"><b>' + L.editing + '</b><small id="chEt"></small></div><button class="ch-rb" id="chEx" aria-label="' + L.cancel + '">' + ic('x', 18) + '</button></div>' + '<div class="ch-eb" id="chRb" hidden><span class="ico">' + ic('reply', 18) + '</span><div class="tx"><b id="chRn"></b><small id="chRt2"></small></div><button class="ch-rb" id="chRx" aria-label="' + L.cancel + '">' + ic('x', 18) + '</button></div>' + '<div class="ch-pv" id="chPv" hidden><div class="ch-pvm" id="chPvM"></div><div class="ch-pvc"><textarea id="chPvT" rows="1" placeholder="' + L.capPh + '" aria-label="' + L.capPh + '"></textarea><button class="ch-rb" id="chPvX" aria-label="' + L.cancel + '">' + ic('x', 18) + '</button><button class="ch-send" id="chPvS" aria-label="' + L.sendL + '">' + ic('send', 21) + '</button></div></div>' + '<div class="ch-in"><textarea id="chT2" rows="1" placeholder="' + L.msg + '" aria-label="' + L.msg + '"></textarea><button class="ch-rb" id="chF" aria-label="' + L.attach + '">' + ic('clip', 22) + '</button><input type="file" id="chFi" hidden><button class="ch-rb" id="chG" aria-label="GIF"><span class="gifb">GIF</span></button><button class="ch-rb" id="chE2" aria-label="emoji">' + ic('smile', 26) + '</button><button class="ch-send" id="chS" aria-label="' + L.sendL + '">' + ic('send', 21) + '</button></div>';
     $('#chBk').onclick = function () {
       $('#chR').classList.remove('open');
     };
@@ -1774,10 +1769,16 @@
   };
   var fileMime = function (n) {
     var e = fileExt(n);
-    return Object.prototype.hasOwnProperty.call(FILE_TYPES, e) ? FILE_TYPES[e] : null;
+    return Object.prototype.hasOwnProperty.call(FILE_TYPES, e) ? FILE_TYPES[e] : 'application/octet-stream';
   };
   var isImg = function (e) {
     return ['jpg', 'jpeg', 'png', 'gif', 'webp'].indexOf(e) > -1;
+  };
+  var mediaKind = function (e) {
+    if (isImg(e)) return 'img';
+    if (['mp4', 'webm', 'mov'].indexOf(e) > -1) return 'video';
+    if (['mp3', 'm4a', 'wav', 'ogg'].indexOf(e) > -1) return 'audio';
+    return '';
   };
   var fmtSize = function (b) {
     if (b < 1024) return b + ' B';
@@ -1787,16 +1788,16 @@
   var safeFile = function (u) {
     return /^https:\/\/[^\/?#]+\.backblazeb2\.com\/file\//.test(String(u || '')) || /^https:\/\/[^\/?#]+\.supabase\.co\/storage\/v1\/object\/sign\//.test(String(u || ''));
   };
-  function fileCard(m, img) {
+  function fileCard(m, kind) {
     var i = esc(m.id),
       n = esc(m.file_name || 'file');
-    if (img) return '<div class="ch-fimg" data-fi="' + i + '" data-fn="' + n + '"></div>';
+    if (kind) return '<div class="ch-fimg' + (kind === 'audio' ? ' ch-fa' : '') + '" data-fi="' + i + '" data-fn="' + n + '" data-fk="' + kind + '"></div>';
     return '<a class="ch-file" data-fi="' + i + '" data-fn="' + n + '" aria-label="' + L.fileDl + ': ' + n + '"><span class="ch-fic2">' + ic('clip', 18) + '</span><span class="fm"><b>' + n + '</b><small>' + esc(fmtSize(m.file_size || 0)) + '</small></span><span class="fd">' + ic('dl', 18) + '</span></a>';
   }
   function fileMsg(m, cls, who, rx, meta) {
-    var img = isImg(fileExt(m.file_name));
+    var kind = mediaKind(fileExt(m.file_name));
     var cap = m.body ? '<div class="ch-cap">' + esc(m.body) + '</div>' : '';
-    return '<div class="' + cls + (img ? ' g' : ' f') + (m._pending ? ' pd' : '') + '" data-i="' + m.id + '">' + who + quoteHtml(m) + fileCard(m, img) + cap + rx + meta + '</div>';
+    return '<div class="' + cls + (kind === 'img' || kind === 'video' ? ' g' : ' f') + (m._pending ? ' pd' : '') + '" data-i="' + m.id + '">' + who + quoteHtml(m) + fileCard(m, kind) + cap + rx + meta + '</div>';
   }
   function paintFile(id) {
     var c = S.furl[id];
@@ -1804,7 +1805,9 @@
     Array.prototype.forEach.call(root.querySelectorAll('[data-fi]'), function (el) {
       if (el.getAttribute('data-fi') !== String(id)) return;
       if (el.classList.contains('ch-fimg')) {
-        el.innerHTML = '<a href="' + esc(c.u) + '" target="_blank" rel="noopener"><img src="' + esc(c.u) + '" alt="' + esc(el.getAttribute('data-fn') || '') + '" loading="lazy" draggable="false"></a>';
+        var k = el.getAttribute('data-fk');
+        if (k === 'video' || k === 'audio') el.innerHTML = '<' + k + ' controls preload="metadata"' + (k === 'video' ? ' playsinline' : '') + ' src="' + esc(c.u) + '"></' + k + '>';
+        else el.innerHTML = '<a href="' + esc(c.u) + '" target="_blank" rel="noopener"><img src="' + esc(c.u) + '" alt="' + esc(el.getAttribute('data-fn') || '') + '" loading="lazy" draggable="false"></a>';
       } else el.setAttribute('href', c.u);
     });
   }
@@ -1841,7 +1844,6 @@
   async function sendFile(f, cap) {
     var r = S.active;
     if (!r || !f) return;
-    if (!fileMime(f.name)) return toast(L.fileType);
     if (!f.size || f.size > FILE_MAX) return toast(f.size ? L.fileBig : L.fileFail);
     var name = String(f.name).slice(0, 200);
     var ask = function (ids) {
@@ -1860,7 +1862,7 @@
       }));
     }
     if (!up || up.needs_room || !up.upload_url || !up.object_name) return toast(L.fileFail);
-    var type = up.content_type || 'application/octet-stream';
+    var type = up.content_type || fileMime(f.name);
     var sent = null;
     try {
       sent = up.method === 'PUT' ? await fetch(up.upload_url, {
@@ -1905,7 +1907,6 @@
   }
   function pickFile(f) {
     if (!S.active || !f) return;
-    if (!fileMime(f.name)) return toast(L.fileType);
     if (!f.size || f.size > FILE_MAX) return toast(f.size ? L.fileBig : L.fileFail);
     clearPick();
     var pv = $('#chPv'),

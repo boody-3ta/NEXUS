@@ -239,6 +239,35 @@ test('download of a removed file is refused, a live one gets a link', async () =
   assert.ok(s.body.url.indexOf(SUPA + '/storage/v1/object/sign/' + CONFIG.smallBucket + '/small/rooms/room1/c.pdf?token=') === 0);
 });
 
+test('any file type is accepted; unknown types are stored as a plain download', async () => {
+  const { h } = setup([]);
+  const zip = await upload(h, 'tok-alice', 1 * MB, { file_name: 'project.zip' });
+  assert.equal(zip.status, 200);
+  assert.equal(zip.body.content_type, 'application/octet-stream');
+  assert.ok(zip.body.object_name.endsWith('.zip'));
+  const py = await upload(h, 'tok-alice', 1 * MB, { file_name: 'script.PY' });
+  assert.equal(py.status, 200);
+  assert.equal(py.body.content_type, 'application/octet-stream');
+  assert.ok(py.body.object_name.endsWith('.py'));
+  const html = await upload(h, 'tok-alice', 1 * MB, { file_name: 'page.html' });
+  assert.equal(html.body.content_type, 'application/octet-stream');
+  const proto = await upload(h, 'tok-alice', 1 * MB, { file_name: 'weird.constructor' });
+  assert.equal(proto.status, 200);
+  assert.equal(proto.body.content_type, 'application/octet-stream');
+});
+
+test('known types keep their own content type, and a name without an extension is accepted', async () => {
+  const { h } = setup([]);
+  const photo = await upload(h, 'tok-alice', 1 * MB, { file_name: 'photo.PNG' });
+  assert.equal(photo.body.content_type, 'image/png');
+  const clip = await upload(h, 'tok-alice', 1 * MB, { file_name: 'clip.mp4' });
+  assert.equal(clip.body.content_type, 'video/mp4');
+  const bare = await upload(h, 'tok-alice', 1 * MB, { file_name: 'README' });
+  assert.equal(bare.status, 200);
+  assert.equal(bare.body.content_type, 'application/octet-stream');
+  assert.ok(/-README$/.test(bare.body.object_name));
+});
+
 test('a user outside the room cannot upload', async () => {
   const { h } = setup([]);
   const r = await call(h, 'tok-alice', { action: 'upload', room_id: 'room2', file_name: 'a.pdf', file_size: 10 });
