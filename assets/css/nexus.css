@@ -11534,29 +11534,29 @@ input::selection, textarea::selection {
 .tt-nt span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 
 
-/* Note editor: selection colour follows the note background so it is always readable */
+/* Note editor: selection is a text colour + glow (no background); the colour follows the note background so it stays readable */
 .nm-body textarea::selection {
-    background: var(--nm-sel-bg, #1e293b) !important;
-    color: var(--nm-sel-fg, #fff) !important;
-    -webkit-text-fill-color: var(--nm-sel-fg, #fff) !important;
-    text-shadow: none !important
+    background: transparent !important;
+    color: var(--nm-sel-fg, #0b4fd1) !important;
+    -webkit-text-fill-color: var(--nm-sel-fg, #0b4fd1) !important;
+    text-shadow: 0 0 10px var(--nm-sel-glow, #6aa5ff) !important
 }
 
 .nm-body input::selection {
-    background: var(--nm-selt-bg, #1e293b) !important;
-    color: var(--nm-selt-fg, #fff) !important;
-    -webkit-text-fill-color: var(--nm-selt-fg, #fff) !important;
-    text-shadow: none !important
+    background: transparent !important;
+    color: var(--nm-selt-fg, #0b4fd1) !important;
+    -webkit-text-fill-color: var(--nm-selt-fg, #0b4fd1) !important;
+    text-shadow: 0 0 10px var(--nm-selt-glow, #6aa5ff) !important
 }
 
 .nm-body textarea::-moz-selection {
-    background: var(--nm-sel-bg, #1e293b);
-    color: var(--nm-sel-fg, #fff);
-    text-shadow: none
+    background: transparent;
+    color: var(--nm-sel-fg, #0b4fd1);
+    text-shadow: 0 0 10px var(--nm-sel-glow, #6aa5ff)
 }
 
 .nm-body input::-moz-selection {
-    background: var(--nm-selt-bg, #1e293b);
-    color: var(--nm-selt-fg, #fff);
-    text-shadow: none
+    background: transparent;
+    color: var(--nm-selt-fg, #0b4fd1);
+    text-shadow: 0 0 10px var(--nm-selt-glow, #6aa5ff)
 }

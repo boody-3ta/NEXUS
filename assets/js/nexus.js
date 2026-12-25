@@ -2201,13 +2201,13 @@
                 c.style.background = ne.pc;
                 c.style.color = ne.tc;
                 {
-                    const sl = bg => lumc(cl(bg, '#fff3b0')) > .5 ? ['#1e293b', '#ffffff'] : ['#f8fafc', '#0f172a'],
+                    const sl = bg => lumc(cl(bg, '#fff3b0')) > .5 ? ['#0b4fd1', '#6aa5ff'] : ['#ffe14d', '#ffc400'],
                         sb = sl(ne.pc),
                         st2 = sl(ne.T.bg || ne.pc);
-                    c.style.setProperty('--nm-sel-bg', sb[0]);
-                    c.style.setProperty('--nm-sel-fg', sb[1]);
-                    c.style.setProperty('--nm-selt-bg', st2[0]);
-                    c.style.setProperty('--nm-selt-fg', st2[1])
+                    c.style.setProperty('--nm-sel-fg', sb[0]);
+                    c.style.setProperty('--nm-sel-glow', sb[1]);
+                    c.style.setProperty('--nm-selt-fg', st2[0]);
+                    c.style.setProperty('--nm-selt-glow', st2[1])
                 }
                 const t = $('#nBody'),
                     h = $('#nTitle'),
@@ -2291,6 +2291,10 @@
                 p.hidden = true;
                 p.classList.remove('fonts');
                 nmPopK = '';
+                {
+                    const ae = document.activeElement;
+                    if (ae && (ae.id === 'nTitle' || ae.id === 'nBody')) ae.blur()
+                }
                 let inp = $('#nmColIn');
                 if (!inp) {
                     inp = document.createElement('input');
