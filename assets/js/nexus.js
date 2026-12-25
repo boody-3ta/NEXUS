@@ -1656,9 +1656,8 @@
                 const auto = mk(cur ? ' auto' : ' auto on', null, tr('Auto'));
                 auto.onclick = () => onPick(null, false);
                 box.appendChild(auto);
-                PAL.forEach(pp => {
-                    const c = pp[0],
-                        b = mk(cur && cur.toLowerCase() === c ? ' on' : '', c, c);
+                ['#c4503f', '#2e6fa5', '#111827', '#1f8f7c', '#c2892f'].forEach(c => {
+                    const b = mk(cur && cur.toLowerCase() === c ? ' on' : '', c, c);
                     b.onclick = () => onPick(c, false);
                     box.appendChild(b)
                 });
@@ -1950,9 +1949,11 @@
                 ['مادة · Mada', "Mada,Cairo,sans-serif"],
                 ['ريدكس · Readex', "'Readex Pro',Cairo,sans-serif"]
             ];
-            const TBG = ['', '#fff3b0', '#ffd9e0', '#d6f5ea', '#d9e8ff', '#e9dcff', '#1c3a33', '#000000'];
-            const INK = ['#1c3a33', '#000000', '#ffffff', '#1d4ed8', '#b91c1c', '#15803d', '#7c3aed', '#c2410c'];
-            const PAPER = ['#fff3b0', '#ffd9e0', '#d6f5ea', '#d9e8ff', '#e9dcff', '#ffe5c7', '#ffffff', '#2b3a36'];
+            const TBG = ['', '#ef4444', '#2563eb', '#000000', '#ffffff', '#fde68a'];
+            const INK = ['#ef4444', '#2563eb', '#000000', '#ffffff', '#16a34a'];
+            const INK_DEF = '#1c3a33',
+                PAPER_DEF = '#fff3b0';
+            const PAPER = ['#ef4444', '#2563eb', '#000000', '#ffffff', '#fff3b0'];
             const TTC = ['#5fc2a4', '#6aa7e0', '#f6c453', '#ef8a8a', '#b78be0', '#ff9a4d', '#4fc3dc', '#f48fb1', '#8bc34a', '#9aa7b2'];
 
             function swatches(box, list, cur, onPick) {
@@ -2097,8 +2098,8 @@
 
             const ne = {
                 id: null,
-                tc: INK[0],
-                pc: PAPER[0],
+                tc: INK_DEF,
+                pc: PAPER_DEF,
                 font: 0,
                 size: 18,
                 b: 0,
@@ -2116,7 +2117,7 @@
                 i: 0,
                 u: 0,
                 al: n.al || 'start',
-                tc: n.tc || INK[0],
+                tc: n.tc || INK_DEF,
                 bg: ''
             });
             const tOf = n => Object.assign(defT(n), n.T || {});
@@ -2199,6 +2200,15 @@
                     f = FONTS[ne.font] || FONTS[0];
                 c.style.background = ne.pc;
                 c.style.color = ne.tc;
+                {
+                    const sl = bg => lumc(cl(bg, '#fff3b0')) > .5 ? ['#1e293b', '#ffffff'] : ['#f8fafc', '#0f172a'],
+                        sb = sl(ne.pc),
+                        st2 = sl(ne.T.bg || ne.pc);
+                    c.style.setProperty('--nm-sel-bg', sb[0]);
+                    c.style.setProperty('--nm-sel-fg', sb[1]);
+                    c.style.setProperty('--nm-selt-bg', st2[0]);
+                    c.style.setProperty('--nm-selt-fg', st2[1])
+                }
                 const t = $('#nBody'),
                     h = $('#nTitle'),
                     C = cur();
@@ -2276,6 +2286,32 @@
                 nmT = setTimeout(nmCommit, 350)
             };
 
+            function nmCustom(k, btn) {
+                const p = $('#nmPop');
+                p.hidden = true;
+                p.classList.remove('fonts');
+                nmPopK = '';
+                let inp = $('#nmColIn');
+                if (!inp) {
+                    inp = document.createElement('input');
+                    inp.type = 'color';
+                    inp.id = 'nmColIn';
+                    inp.tabIndex = -1;
+                    inp.setAttribute('aria-hidden', 'true');
+                    document.body.appendChild(inp)
+                }
+                const r = btn.getBoundingClientRect(),
+                    o = k === 'tc' ? cur() : ne;
+                inp.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;opacity:0;pointer-events:none;border:0;padding:0`;
+                inp.value = cl(o[k], '#000000');
+                inp.oninput = () => {
+                    o[k] = inp.value;
+                    nmApply();
+                    nmSched()
+                };
+                if (window.NexaColor) NexaColor.open(inp)
+            }
+
             function nmPop(k) {
                 const p = $('#nmPop');
                 if (!k || nmPopK === k) {
@@ -2346,8 +2382,8 @@
                     const last = S.notes.slice().sort((a, b) => b.ts - a.ts)[0];
                     Object.assign(ne, {
                         id: null,
-                        tc: INK[0],
-                        pc: last ? last.pc : PAPER[0],
+                        tc: INK_DEF,
+                        pc: last ? last.pc : PAPER_DEF,
                         font: last ? last.font | 0 : 0,
                         size: 18,
                         b: 0,
@@ -2481,6 +2517,10 @@
                 nmSched()
             });
             $$('#nmTools [data-pop]').forEach(b => b.onclick = () => {
+                if (b.dataset.pop === 'tc' || b.dataset.pop === 'pc') {
+                    nmCustom(b.dataset.pop, b);
+                    return
+                }
                 nmPop(b.dataset.pop);
                 if (nmPopK) {
                     const ae = document.activeElement;
