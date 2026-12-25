@@ -41,6 +41,9 @@
                 'Plan saved': 'تم حفظ الموعد',
                 'Invalid time': 'وقت غير صالح',
                 'Link a task': 'اربط بمهمة',
+                'Link a note': 'اربط بملاحظة',
+                'Pick from My Notes': 'اختر من ملاحظاتي',
+                'Open note': 'فتح الملاحظة',
                 'No time': 'بدون وقت',
                 'Clear time': 'مسح الوقت',
                 'Save plan': 'حفظ الموعد',
@@ -689,6 +692,73 @@
                     save();
                     render()
                 }
+            };
+            window.NXSORT = (box, sel, skip, done) => {
+                let d = null;
+                const end = e => {
+                    if (!d || e.pointerId !== d.id) return;
+                    const c = d;
+                    d = null;
+                    clearTimeout(c.timer);
+                    removeEventListener('pointermove', move);
+                    removeEventListener('pointerup', end);
+                    removeEventListener('pointercancel', end);
+                    if (!c.on) return;
+                    c.el.classList.remove('nx-drag');
+                    sdragAt = Date.now();
+                    done()
+                };
+                const start = () => {
+                    d.on = true;
+                    d.el.classList.add('nx-drag');
+                    d.el.style.animation = 'none';
+                    try {
+                        SFX.tap()
+                    } catch (x) {}
+                };
+                const move = e => {
+                    if (!d || e.pointerId !== d.id) return;
+                    if (!d.on) {
+                        if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
+                        if (d.touch) {
+                            clearTimeout(d.timer);
+                            d.timer = 0;
+                            d.x = d.y = -1e6;
+                            return
+                        }
+                        start()
+                    }
+                    const under = document.elementFromPoint(e.clientX, e.clientY),
+                        t = under && under.closest(sel);
+                    if (!t || t === d.el || !box.contains(t)) return;
+                    if (d.el.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING) t.after(d.el);
+                    else t.before(d.el)
+                };
+                box.addEventListener('pointerdown', e => {
+                    const el = e.target.closest(sel);
+                    if (d || !el || e.button !== 0 || (skip && e.target.closest(skip))) return;
+                    d = {
+                        id: e.pointerId,
+                        el,
+                        x: e.clientX,
+                        y: e.clientY,
+                        touch: e.pointerType !== 'mouse',
+                        on: false,
+                        timer: 0
+                    };
+                    if (d.touch) d.timer = setTimeout(start, 350);
+                    addEventListener('pointermove', move);
+                    addEventListener('pointerup', end);
+                    addEventListener('pointercancel', end)
+                });
+                box.addEventListener('touchmove', e => {
+                    if (d && d.on) e.preventDefault()
+                }, {
+                    passive: false
+                });
+                box.addEventListener('contextmenu', e => {
+                    if (d && d.touch) e.preventDefault()
+                })
             };
             document.addEventListener('pointerup', sdragEnd);
             document.addEventListener('pointercancel', sdragEnd);
@@ -1726,6 +1796,14 @@
                     sb.disabled = false
                 }
             };
+            NXSORT($('#lib'), '.book', '.x,.rc-btn,.open-btn', () => {
+                const ids = [...$('#lib').querySelectorAll('.book .cover')].map(c => +c.dataset.open),
+                    shown = new Set(ids),
+                    byId = new Map(S.books.map(b => [b.id, b]));
+                let i = 0;
+                S.books = S.books.map(b => shown.has(b.id) ? byId.get(ids[i++]) : b);
+                save()
+            });
             $('#bs').addEventListener('change', () => $('#bs').classList.remove('need'));
             const addBookRun = async () => {
                 const t = $('#bt').value.trim();
@@ -1808,8 +1886,13 @@
                 SFX.add();
                 if (!(f && !b.fn)) toast(tr(mem ? 'Book added (kept until you close this page)' : 'Book added'));
                 save();
-                subj = 'All';
+                subj = s;
                 render();
+                const chip = $$('#subj .chip').find(c => c.dataset.s === s);
+                if (chip) chip.scrollIntoView({
+                    block: 'nearest',
+                    inline: 'nearest'
+                });
                 $('#bs').value = s;
                 window.__coverFile = false;
                 $('#cpFile').classList.remove('on');
@@ -2293,6 +2376,7 @@
             function closeNote() {
                 if (nm.hidden) return;
                 const had = nmCommit();
+                setTimeout(renderTT);
                 const n = ne.id && S.notes.find(x => x.id === ne.id);
                 if (n && !n.title.trim() && !n.body.trim()) {
                     S.notes = S.notes.filter(x => x.id !== n.id);
@@ -2423,6 +2507,7 @@
                     ne.id = null;
                     save();
                     renderNotes();
+                    renderTT();
                     nm.classList.remove('in');
                     document.body.classList.remove('nm-open');
                     setTimeout(() => {
@@ -2718,9 +2803,22 @@
                 return no ? ` <i class="tno">#${no}</i>` : ''
             }
 
+            function findNote(id) {
+                return id ? S.notes.find(x => x.id === id) : null
+            }
+
+            function noteName(n) {
+                return (n.title.trim() || n.body.trim().split('\n')[0] || tr('Untitled')).slice(0, 80)
+            }
+
+            function noteChip(e) {
+                const n = findNote(e.note);
+                return n ? `<button type="button" class="tt-nt" data-tnote="${n.id}" title="${tr('Open note')}" aria-label="${tr('Open note')}: ${esc(noteName(n))}">📝 <span dir="auto">${esc(noteName(n))}</span></button>` : ''
+            }
+
             function entryHTML(e, k) {
                 const dn = !!(e.done && e.done[k]);
-                return `<div class="tt-e ${dn?'done':''}" style="--c:${cl(e.c,'#5fc2a4')}" data-tedit="${e.id}" role="button" tabindex="0"><span class="tt-tm">${e.time?esc(e.time):'<svg class="i"><use href="#i-cal"/></svg>'}</span><div class="tt-m"><span dir="auto">${esc(e.t)}${ttChip(e)}</span><small>${e.time?'':tr('All day')}${e.rep?(e.time?'':' · ')+'↻':''}</small></div><button type="button" class="tt-ck" data-tck="${e.id}" data-k="${k}" role="checkbox" aria-checked="${dn}" aria-label="${esc(e.t)}">${ic('ck')}</button></div>`
+                return `<div class="tt-e ${dn?'done':''}" style="--c:${cl(e.c,'#5fc2a4')}" data-tedit="${e.id}" role="button" tabindex="0"><span class="tt-tm">${e.time?esc(e.time):'<svg class="i"><use href="#i-cal"/></svg>'}</span><div class="tt-m"><span dir="auto">${esc(e.t)}${ttChip(e)}</span><small>${e.time?'':tr('All day')}${e.rep?(e.time?'':' · ')+'↻':''}</small>${noteChip(e)}</div><button type="button" class="tt-ck" data-tck="${e.id}" data-k="${k}" role="checkbox" aria-checked="${dn}" aria-label="${esc(e.t)}">${ic('ck')}</button></div>`
             }
 
             function renderTT() {
@@ -2777,6 +2875,7 @@
             sh.innerHTML = `<form class="sheet-card" id="ttF" role="dialog" aria-modal="true"><div class="sheet-h"><h2 id="ttSheetT">Add plan</h2><button type="button" class="x" id="ttX" aria-label="Close">${ic('x')}</button></div>
  <label class="sh-f"><span>${'Title'}</span><span class="tt-tw"><input id="ttT" required maxlength="200" autocomplete="off" dir="auto"><button type="button" class="tt-no" id="ttNo" hidden></button></span></label>
  <label class="sh-f"><select id="ttLink" aria-label="Link a task"></select></label>
+ <label class="sh-f"><select id="ttNote" aria-label="Link a note"></select></label>
  <div class="sh-f"><span id="ttDayL">Day</span><div class="sh-days" id="ttDays"></div></div>
  <div class="sh-f tt-box"><span id="ttTimeL">Time</span><div class="tt-time" dir="ltr"><span class="tp"><input id="ttH" inputmode="numeric" maxlength="2" placeholder="--" autocomplete="off" enterkeyhint="next" aria-label="Hour"><b>:</b><input id="ttM" inputmode="numeric" maxlength="2" placeholder="--" autocomplete="off" aria-label="Minute"></span><span class="tp-seg" id="ttSeg" role="group"><button type="button" data-ap="am">AM</button><button type="button" data-ap="pm">PM</button></span><span class="tt-sw" id="ttSw"></span><select id="ttAP" hidden><option value=""></option><option value="am"></option><option value="pm"></option></select><input id="ttTime" type="hidden"><button type="button" class="x" id="ttNoTime" aria-label="Clear time">${ic('x')}</button></div></div>
   <div class="tt-prev" id="ttPrev" aria-hidden="true"><span class="tt-pt"></span><b class="tt-ptm"></b></div>
@@ -2976,7 +3075,8 @@
                     id: e ? e.id : null,
                     day: e ? e.day : (day != null ? day : weekDays(wk)[selIdx()].getDay()),
                     task: e && e.task || 0,
-                    tno: e && e.tno || 0
+                    tno: e && e.tno || 0,
+                    note: e && findNote(e.note) ? e.note : 0
                 };
                 $('#ttT').value = e ? e.t : '';
                 $('#ttTime').value = e ? e.time || '' : '';
@@ -2985,6 +3085,9 @@
                 $('#ttDel').hidden = !e;
                 $('#ttLink').innerHTML = `<option value="">${tr('Pick from My Tasks')}</option>` + S.tasks.filter(x => !x.d).map(x => `<option value="${x.id}">${esc(tr(x.t))}</option>`).join('');
                 $('#ttLink').parentElement.hidden = false;
+                $('#ttNote').innerHTML = `<option value="0">${tr('Pick from My Notes')}</option>` + S.notes.slice().sort((a, b) => b.ts - a.ts).map(n => `<option value="${n.id}">${esc(noteName(n))}</option>`).join('');
+                $('#ttNote').value = String(ttEd.note);
+                $('#ttNote').setAttribute('aria-label', tr('Link a note'));
                 ttLabels();
                 paintTtNo();
                 paintDays();
@@ -3027,6 +3130,11 @@
                     paintTtNo()
                 }
                 e.target.value = ''
+            };
+            $('#ttNote').onchange = e => {
+                const n = findNote(+e.target.value);
+                ttEd.note = n ? n.id : 0;
+                if (n) $('#ttT').value = noteName(n)
             };
             $('#ttNo').onclick = () => {
                 ttEd.task = 0;
@@ -3094,7 +3202,8 @@
                         rep,
                         c: ttc,
                         task: ttEd.task || 0,
-                        tno: ttEd.tno || 0
+                        tno: ttEd.tno || 0,
+                        note: ttEd.note || 0
                     });
                     if (chg) {
                         en.date = ymd(d);
@@ -3111,6 +3220,7 @@
                     c: ttc,
                     task: ttEd.task || 0,
                     tno: ttEd.tno || 0,
+                    note: ttEd.note || 0,
                     done: {}
                 });
                 if (timeMoved) renotify(en);
@@ -3168,6 +3278,11 @@
                     }
                     save();
                     renderTT();
+                    return
+                }
+                const nt = e.target.closest('[data-tnote]');
+                if (nt) {
+                    openNote(+nt.dataset.tnote);
                     return
                 }
                 const a = e.target.closest('[data-tadd]');
@@ -6246,7 +6361,7 @@
                 const B = $('#hmLib'),
                     K = $('#hmTasks');
                 if (!B || !K) return;
-                B.innerHTML = S.books.slice(-4).reverse().map(b => {
+                B.innerHTML = S.books.slice().sort((a, b) => b.id - a.id).slice(0, 4).map(b => {
                     const c = coverGrad(b),
                         ci = coverImg(b);
                     return `<div class="hm-b"><button class="cover${ci.c}" data-hopen="${b.id}" style="--c1:${c[0]};--c2:${c[1]}${ci.s}" aria-label="${esc(b.t)}"><span class="bt">${esc(b.t)}</span><span class="bs">${esc(tr(b.s||'Uncategorized'))}</span></button><b class="hm-bn" title="${esc(b.t)}">${esc(b.t)}</b><span class="hm-chip">${esc(b.ty||'PDF')}</span></div>`
