@@ -1,7 +1,7 @@
 
 (function (W) {
   'use strict';
-  var VER = '12', loading = null;
+  var VER = '13', loading = null;
   var isAr = function () { return document.documentElement.lang === 'ar'; };
   var theme = function () { return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'; };
 
@@ -61,7 +61,7 @@ function paper(i,cv,w,p,fl){var x=cv.getContext('2d'),s=w/p.w,h=cv.height,W=cv.w
  bd()}
 
 
-  var board = null, boardHost = null, boardFull = false;
+  var board = null, boardHost = null, boardFull = false, guest = false;
 
   function setFull(on) {
     boardFull = !!on;
@@ -106,7 +106,7 @@ function paper(i,cv,w,p,fl){var x=cv.getContext('2d'),s=w/p.w,h=cv.height,W=cv.w
     var g = W.GN(root, {
       board: 1, lang: isAr() ? 'ar' : 'en', title: isAr() ? 'السبورة الذكية' : 'Smart Board',
       pages: p, items: it, base: paper, maxPx: 24e6,
-      save: function (items, pages) { kvSet('board', { items: items, pages: pages }); },
+      save: function (items, pages) { if (!guest) kvSet('board', { items: items, pages: pages }); },
       onBack: function () { setFull(!boardFull); },
       onFs: function () { elFs(boardHost, function () { setFull(!boardFull); }); }
     });
@@ -116,6 +116,14 @@ function paper(i,cv,w,p,fl){var x=cv.getContext('2d'),s=w/p.w,h=cv.height,W=cv.w
     setTimeout(function () { g.fit(); }, 60);
   }
   function fitBoard() { if (board) setTimeout(function () { board.g.fit(); }, 50); }
+
+  function shareStart() { if (board) board.g.flush(); guest = true; }
+  function shareEnd() {
+    guest = false;
+    if (!board) return;
+    board.g.destroy(); board.root.remove(); board = null;
+    if (boardHost) mountBoard(boardHost);
+  }
 
   var pdf = null;
   var cancels = new WeakMap();
@@ -272,7 +280,7 @@ function paper(i,cv,w,p,fl){var x=cv.getContext('2d'),s=w/p.w,h=cv.height,W=cv.w
   });
 
   W.NXGN = {
-    load: load, mountBoard: mountBoard, fitBoard: fitBoard, mountPdf: mountPdf, closePdf: closePdf,
+    load: load, mountBoard: mountBoard, board: function () { return board && board.root.isConnected ? board.g : null; }, shareStart: shareStart, shareEnd: shareEnd, fitBoard: fitBoard, mountPdf: mountPdf, closePdf: closePdf,
     active: function () { return !!pdf; },
     getPage: function () { return pdf && pdf.g.getPage ? pdf.g.getPage() + 1 : 0; },
     zoom: function () { return pdf && pdf.g.zoom ? pdf.g.zoom() : 0; },
