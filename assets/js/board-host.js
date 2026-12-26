@@ -1,7 +1,7 @@
 
 (function (W) {
   'use strict';
-  var VER = '11', loading = null;
+  var VER = '12', loading = null;
   var isAr = function () { return document.documentElement.lang === 'ar'; };
   var theme = function () { return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'; };
 
@@ -158,7 +158,7 @@ function paper(i,cv,w,p,fl){var x=cv.getContext('2d'),s=w/p.w,h=cv.height,W=cv.w
           var t = pg.render({ canvasContext: x, viewport: vp }); cancels.set(cv, t);
           return t.promise.then(function () {
             if (cancels.get(cv) === t) cancels.delete(cv);
-            try { pg.cleanup(); } catch (e) {}
+            return buildText(pg, cv, p, i).catch(function () {}).then(function () { try { pg.cleanup(); } catch (e) {} });
           }, function (e) {
             try { pg.cleanup(); } catch (x2) {}
             throw e;
@@ -167,8 +167,23 @@ function paper(i,cv,w,p,fl){var x=cv.getContext('2d'),s=w/p.w,h=cv.height,W=cv.w
       });
     };
   }
+  function buildText(pg, cv, p, i) {
+    var host = pdf && pdf.root && pdf.root.querySelector('.gn-pg[data-i="' + i + '"]'), L = W.pdfjsLib;
+    var real = host && host.querySelector('.gbs');
+    if (!host || !real || real.width <= 1 || dead.has(cv) || !L || !L.renderTextLayer) return Promise.resolve();
+    var old = host.querySelector('.gn-tl'); if (old) old.remove();
+    var v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: p.w / v1.width });
+    var div = document.createElement('div');
+    div.className = 'gn-tl textLayer'; div.style.width = vp.width + 'px'; div.style.height = vp.height + 'px'; div.style.setProperty('--scale-factor', vp.scale);
+    host.appendChild(div);
+    return pg.getTextContent().then(function (tc) {
+      if (dead.has(cv) || !div.isConnected || real.width <= 1) { div.remove(); return; }
+      return L.renderTextLayer({ textContentSource: tc, container: div, viewport: vp, textDivs: [] }).promise;
+    }).catch(function (e) { div.remove(); try { console.warn('text layer', e); } catch (x) {} });
+  }
   function dropRender(cv) {
     dead.add(cv);
+    try { var tl = cv.parentNode && cv.parentNode.querySelector('.gn-tl'); if (tl) tl.remove(); } catch (e) {}
     var t = cancels.get(cv); if (t) { try { t.cancel(); } catch (e) {} cancels.delete(cv); }
   }
   function sizeOf(pg) { var v = pg.getViewport({ scale: 1 }); var r = { w: v.width, h: v.height }; try { pg.cleanup(); } catch (e) {} return r; }
