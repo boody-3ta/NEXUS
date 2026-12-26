@@ -1,0 +1,350 @@
+:root {
+  --ss-bg: #f6f7fb;
+  --ss-fg: #1b1f33;
+  --ss-card: #ffffff;
+  --ss-line: rgba(27, 31, 51, .14);
+  --ss-acc: #5b6cff;
+  --ss-ok: #12b886;
+  --ss-mute: rgba(27, 31, 51, .6)
+}
+
+:root[data-theme="dark"] {
+  --ss-bg: #0c1020;
+  --ss-fg: #eef1ff;
+  --ss-card: #151a30;
+  --ss-line: rgba(255, 255, 255, .14);
+  --ss-mute: rgba(238, 241, 255, .62)
+}
+
+.ss-btn {
+  position: relative
+}
+
+.ss-btn svg.i {
+  width: 20px;
+  height: 20px
+}
+
+.ss-btn .ss-live {
+  display: none;
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ss-ok);
+  box-shadow: 0 0 0 0 rgba(18, 184, 134, .6);
+  animation: ssPulse 2s ease-out infinite
+}
+
+.ss-btn.live .ss-live {
+  display: block
+}
+
+@keyframes ssPulse {
+  70% {
+    box-shadow: 0 0 0 8px rgba(18, 184, 134, 0)
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgba(18, 184, 134, 0)
+  }
+}
+
+.ss-panel {
+  position: fixed;
+  z-index: 9000;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--ss-card);
+  color: var(--ss-fg);
+  border: 1px solid var(--ss-line);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .28);
+  font-size: 14px;
+  line-height: 1.5
+}
+
+.ss-panel[hidden] {
+  display: none
+}
+
+.ss-h {
+  margin-block-end: 6px;
+  font-size: 15px
+}
+
+.ss-p,
+.ss-s {
+  margin: 6px 0 10px;
+  color: var(--ss-mute);
+  font-size: 13px
+}
+
+.ss-s {
+  margin-block: 8px 10px;
+  font-size: 12px
+}
+
+.ss-or {
+  margin: 12px 0 8px;
+  text-align: center;
+  color: var(--ss-mute);
+  font-size: 12px
+}
+
+.ss-row {
+  display: flex;
+  gap: 8px;
+  margin-block: 8px
+}
+
+.ss-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--ss-line);
+  background: transparent;
+  color: inherit;
+  font: 700 18px/1 inherit;
+  text-align: center;
+  letter-spacing: .3em;
+  font-variant-numeric: tabular-nums
+}
+
+.ss-panel button {
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--ss-line);
+  background: transparent;
+  color: inherit;
+  font: 600 13px/1 inherit;
+  cursor: pointer
+}
+
+.ss-panel button:disabled {
+  opacity: .5;
+  cursor: default
+}
+
+.ss-panel .ss-pri {
+  width: 100%;
+  background: var(--ss-acc);
+  border-color: transparent;
+  color: #fff
+}
+
+.ss-panel .ss-end {
+  width: 100%;
+  margin-block-start: 4px;
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, .4)
+}
+
+.ss-row button {
+  flex: 1
+}
+
+.ss-code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--ss-bg);
+  border: 1px solid var(--ss-line)
+}
+
+.ss-code span {
+  font: 800 30px/1 inherit;
+  letter-spacing: .25em;
+  font-variant-numeric: tabular-nums
+}
+
+.ss-list {
+  display: grid;
+  gap: 6px;
+  max-height: 190px;
+  overflow: auto;
+  margin-block: 8px
+}
+
+.ss-m {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--ss-line);
+  cursor: pointer
+}
+
+.ss-m.ask {
+  border-color: var(--ss-acc);
+  background: rgba(91, 108, 255, .1)
+}
+
+.ss-m input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none
+}
+
+.ss-m i {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--ss-line);
+  transition: background .18s
+}
+
+.ss-m i::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform .18s
+}
+
+.ss-m input:checked+i {
+  background: var(--ss-ok)
+}
+
+.ss-m input:checked+i::after {
+  transform: translateX(16px)
+}
+
+[dir="rtl"] .ss-m input:checked+i::after {
+  transform: translateX(-16px)
+}
+
+body.ss-on {
+  overflow: hidden
+}
+
+.ss-view {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  background: var(--ss-bg);
+  color: var(--ss-fg)
+}
+
+.ss-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-block-end: 1px solid var(--ss-line);
+  background: var(--ss-card);
+  flex: none
+}
+
+.ss-bar .ss-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ss-ok);
+  animation: ssPulse 2s ease-out infinite
+}
+
+.ss-ttl {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis
+}
+
+.ss-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--ss-line);
+  white-space: nowrap
+}
+
+.ss-badge.on {
+  background: rgba(18, 184, 134, .18);
+  color: var(--ss-ok)
+}
+
+.ss-sp {
+  flex: 1
+}
+
+.ss-bar button {
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--ss-line);
+  background: transparent;
+  color: inherit;
+  font: 600 12px/1 inherit;
+  cursor: pointer;
+  white-space: nowrap
+}
+
+.ss-bar button[hidden] {
+  display: none
+}
+
+.ss-bar .ss-out {
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, .4)
+}
+
+.ss-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0
+}
+
+.ss-stage>div {
+  position: absolute;
+  inset: 0
+}
+
+.ss-note {
+  display: none;
+  position: absolute;
+  inset-inline: 24px;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  padding: 18px 20px;
+  text-align: center;
+  border-radius: 16px;
+  background: var(--ss-card);
+  border: 1px solid var(--ss-line);
+  color: var(--ss-mute);
+  font-size: 14px;
+  z-index: 2
+}
+
+.ss-note.show {
+  display: block
+}
+
+.gn-locked .gn-pg {
+  touch-action: none
+}
+
+@media (max-width: 560px) {
+  .ss-bar {
+    flex-wrap: wrap
+  }
+
+  .ss-badge {
+    order: 5
+  }
+}

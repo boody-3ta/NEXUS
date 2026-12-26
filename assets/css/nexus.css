@@ -11527,3 +11527,36 @@ input::selection, textarea::selection {
     scrollbar-width: thin;
     padding-inline-end: 2px
 }
+
+#lib .book { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
+#lib .book.nx-drag { opacity: .55; cursor: grabbing }
+.tt-nt { display: flex; align-items: center; gap: 4px; max-width: 100%; margin-top: 4px; padding: 3px 8px; border: 1px solid var(--c); border-radius: 99px; background: transparent; color: inherit; font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer }
+.tt-nt span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+
+
+/* Note editor: selection is a text colour + glow (no background); the colour follows the note background so it stays readable */
+.nm-body textarea::selection {
+    background: transparent !important;
+    color: var(--nm-sel-fg, #0b4fd1) !important;
+    -webkit-text-fill-color: var(--nm-sel-fg, #0b4fd1) !important;
+    text-shadow: 0 0 10px var(--nm-sel-glow, #6aa5ff) !important
+}
+
+.nm-body input::selection {
+    background: transparent !important;
+    color: var(--nm-selt-fg, #0b4fd1) !important;
+    -webkit-text-fill-color: var(--nm-selt-fg, #0b4fd1) !important;
+    text-shadow: 0 0 10px var(--nm-selt-glow, #6aa5ff) !important
+}
+
+.nm-body textarea::-moz-selection {
+    background: transparent;
+    color: var(--nm-sel-fg, #0b4fd1);
+    text-shadow: 0 0 10px var(--nm-sel-glow, #6aa5ff)
+}
+
+.nm-body input::-moz-selection {
+    background: transparent;
+    color: var(--nm-selt-fg, #0b4fd1);
+    text-shadow: 0 0 10px var(--nm-selt-glow, #6aa5ff)
+}
